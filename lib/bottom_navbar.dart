@@ -25,18 +25,18 @@ class BottomNavbar extends StatelessWidget{
           icon: Icon(Icons.home_filled),
           label: 'Beranda',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.receipt_long_outlined),
-          label: 'Transaksi',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.account_balance_wallet_outlined),
-          label: 'Budget',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.track_changes),
-          label: 'Target',
-        ),
+        // BottomNavigationBarItem(
+        //   icon: Icon(Icons.receipt_long_outlined),
+        //   label: 'Transaksi',
+        // ),
+        // BottomNavigationBarItem(
+        //   icon: Icon(Icons.account_balance_wallet_outlined),
+        //   label: 'Budget',
+        // ),
+        // BottomNavigationBarItem(
+        //   icon: Icon(Icons.track_changes),
+        //   label: 'Target',
+        // ),
         BottomNavigationBarItem(
           icon: Icon(Icons.account_box_outlined),
           label: 'Profil',
