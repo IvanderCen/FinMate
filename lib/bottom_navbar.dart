@@ -1,48 +1,88 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-class BottomNavbar extends StatelessWidget{
+class BottomNavbar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onItemTapped;
+  final VoidCallback onAddTapped;
 
-  BottomNavbar({
+  const BottomNavbar({
+    super.key,
     required this.selectedIndex,
     required this.onItemTapped,
-    super.key,
+    required this.onAddTapped,
   });
-  
-  @override
-  Widget build(BuildContext context) {
-    return BottomNavigationBar(
-      type: BottomNavigationBarType.fixed,
-      selectedItemColor: Color(0xFF0B6B59),
-      selectedLabelStyle: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold),
-      unselectedLabelStyle: GoogleFonts.inter(fontSize: 12),
-      currentIndex: selectedIndex,
-      onTap: onItemTapped,
-      items: [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.home_filled),
-          label: 'Beranda',
+
+  static const Color activeColor = Color(0xFF153354);
+  static const Color inactiveColor = Color(0xFF9E9E9E);
+
+  Widget _navItem({required String asset, required int index}) {
+    final bool isActive = selectedIndex == index;
+
+    return Expanded(
+      child: InkWell(
+        onTap: () => onItemTapped(index),
+        child: Center(
+          child: ColorFiltered(
+            colorFilter: ColorFilter.mode(
+              isActive ? activeColor : inactiveColor,
+              BlendMode.srcIn,
+            ),
+            child: Image.asset(
+              asset,
+              width: 48,
+              height: 48,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
         ),
-        // BottomNavigationBarItem(
-        //   icon: Icon(Icons.receipt_long_outlined),
-        //   label: 'Transaksi',
-        // ),
-        // BottomNavigationBarItem(
-        //   icon: Icon(Icons.account_balance_wallet_outlined),
-        //   label: 'Budget',
-        // ),
-        // BottomNavigationBarItem(
-        //   icon: Icon(Icons.track_changes),
-        //   label: 'Target',
-        // ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.account_box_outlined),
-          label: 'Profil',
-        ),
-      ],
-    );   
+      ),
+    );
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 76,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFEAEAEA), width: 0.5)),
+      ),
+      child: Row(
+        children: [
+          _navItem(asset: 'assets/images/navbar/Home.png', index: 0),
+          _navItem(asset: 'assets/images/navbar/Riwayat.png', index: 1),
+
+          // Tombol tambah transaksi
+          Expanded(
+            child: Center(
+              child: GestureDetector(
+                onTap: onAddTapped,
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/images/navbar/Tambah riwayat transaksi.png',
+                        width: 52,
+                        height: 52,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                      ),
+                      const Icon(Icons.add, color: Colors.white, size: 30),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          _navItem(asset: 'assets/images/navbar/Analisis.png', index: 3),
+          _navItem(asset: 'assets/images/navbar/Target.png', index: 4),
+        ],
+      ),
+    );
+  }
 }
