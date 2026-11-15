@@ -1,15 +1,29 @@
-
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'notification_page.dart';
 import 'target_page.dart';
 
 const Color navy = Color(0xFF153354);
-const Color blue = Color(0xFF4F8BFF);
-const Color backgroundColor = Color(0xFFF5F7FB);
+const Color blue = Color(0xFF1F3FFF);
+const Color primaryBlue = Color(0xFF2A5F99);
+const Color backgroundColor = Color(0xFFF4F5FB);
+
+TextStyle poppins({
+  double size = 12,
+  FontWeight weight = FontWeight.w400,
+  Color color = navy,
+  double? height,
+}) {
+  return GoogleFonts.poppins(
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+  );
+}
 
 class _HomeSavingTarget {
   final String name;
@@ -29,24 +43,14 @@ class _HomeSavingTarget {
   double get progress =>
       goal <= 0 ? 0.0 : (saved / goal).clamp(0.0, 1.0).toDouble();
 
-  // Menggunakan ikon bawaan Flutter agar tidak membuat IconData dinamis.
   static IconData _getIcon(int? codePoint) {
-    if (codePoint == Icons.laptop_mac.codePoint) {
-      return Icons.laptop_mac;
-    }
-
+    if (codePoint == Icons.laptop_mac.codePoint) return Icons.laptop_mac;
     if (codePoint == Icons.flight_takeoff.codePoint) {
       return Icons.flight_takeoff;
     }
-
     if (codePoint == Icons.savings_outlined.codePoint) {
       return Icons.savings_outlined;
     }
-
-    if (codePoint == Icons.flag_outlined.codePoint) {
-      return Icons.flag_outlined;
-    }
-
     return Icons.flag_outlined;
   }
 
@@ -89,7 +93,6 @@ class _HomePageState extends State<HomePage> {
 
       if (savedData == null) {
         if (!mounted) return;
-
         setState(() {
           _targets = [
             _HomeSavingTarget(
@@ -106,59 +109,42 @@ class _HomePageState extends State<HomePage> {
       }
 
       final decoded = jsonDecode(savedData) as List<dynamic>;
-
       final loadedTargets = decoded
-          .map(
-            (item) => _HomeSavingTarget.fromJson(
-          Map<String, dynamic>.from(item as Map),
-        ),
-      )
+          .map((item) => _HomeSavingTarget.fromJson(
+                Map<String, dynamic>.from(item as Map),
+              ))
           .toList();
 
       if (!mounted) return;
-
       setState(() {
         _targets = loadedTargets;
         _isLoadingTargets = false;
       });
     } catch (error) {
       debugPrint('Gagal memuat target pada Beranda: $error');
-
       if (!mounted) return;
-
-      setState(() {
-        _isLoadingTargets = false;
-      });
+      setState(() => _isLoadingTargets = false);
     }
   }
 
-  String _formatRupiah(num value) {
-    final amount = value.round().toString();
 
-    final formatted = amount.replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+  String _thousands(num value) {
+    return value.round().toString().replaceAllMapped(
+          RegExp(r'\B(?=(\d{3})+(?!\d))'),
           (match) => '.',
-    );
+        );
+  }
 
-    return 'Rp $formatted';
+  String _formatRupiah(num value, {bool decimals = false}) {
+    final base = 'Rp ${_thousands(value)}';
+    return decimals ? '$base,00' : base;
   }
 
   String _formatDate(DateTime date) {
     const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
     ];
-
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
@@ -167,6 +153,7 @@ class _HomePageState extends State<HomePage> {
       SnackBar(
         content: Text(
           'Halaman $pageName akan dihubungkan saat integrasi tim.',
+          style: poppins(size: 12, color: Colors.white),
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -176,22 +163,17 @@ class _HomePageState extends State<HomePage> {
   void _openNotifications() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const NotificationPage(),
-      ),
+      MaterialPageRoute(builder: (_) => const NotificationPage()),
     );
   }
 
   void _openTargets() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const TargetPage(),
-      ),
-    ).then((_) {
-      _loadSavingTargets();
-    });
+      MaterialPageRoute(builder: (_) => const TargetPage()),
+    ).then((_) => _loadSavingTargets());
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -205,44 +187,35 @@ class _HomePageState extends State<HomePage> {
               children: [
                 Expanded(
                   child: RefreshIndicator(
-                    color: blue,
+                    color: primaryBlue,
                     onRefresh: _loadSavingTargets,
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(
-                        16,
-                        12,
-                        16,
-                        18,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                       children: [
                         _buildHeader(),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 22),
                         _buildBalanceCard(),
-                        const SizedBox(height: 14),
-                        _buildBudgetCard(),
                         const SizedBox(height: 18),
+                        _buildBudgetCard(),
+                        const SizedBox(height: 26),
                         _buildSectionHeading(
                           'Target Tabungan',
                           onSeeAll: _openTargets,
                         ),
-                        const SizedBox(height: 9),
+                        const SizedBox(height: 12),
                         _buildSavingTargetCard(),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 26),
                         _buildSectionHeading(
                           'Transaksi Terakhir',
-                          onSeeAll: () {
-                            _showNotIntegratedMessage('Riwayat');
-                          },
+                          onSeeAll: () => _showNotIntegratedMessage('Riwayat'),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 14),
                         _buildTransaction(
-                          icon: Icons.restaurant,
                           title: 'Sarapan Pagi',
                           date: 'Hari ini, 08.00',
                           amount: '- ${_formatRupiah(10000)}',
                         ),
                         _buildTransaction(
-                          icon: Icons.restaurant,
                           title: 'Ngopi',
                           date: 'Kemarin, 11.00',
                           amount: '- ${_formatRupiah(20000)}',
@@ -251,7 +224,6 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-                _buildBottomNavigation(),
               ],
             ),
           ),
@@ -260,44 +232,31 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // HEADER BERANDA
 
   Widget _buildHeader() {
     return Row(
       children: [
         Container(
-          width: 42,
-          height: 42,
+          width: 46,
+          height: 46,
           decoration: const BoxDecoration(
-            color: Color(0xFFE6D8D8),
+            color: Color(0xFF9A9A9A),
             shape: BoxShape.circle,
           ),
-          child: const Icon(
-            Icons.person,
-            color: Color(0xFF8A7777),
-            size: 29,
-          ),
+          child: const Icon(Icons.person, color: Color(0xFFE0E0E0), size: 34),
         ),
-        const SizedBox(width: 10),
-        const Expanded(
+        const SizedBox(width: 12),
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Hai, Ria',
-                style: TextStyle(
-                  color: navy,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: poppins(size: 24, weight: FontWeight.w700, height: 1.2),
               ),
-              SizedBox(height: 2),
               Text(
                 'Semangat kelola keuangan hari ini!',
-                style: TextStyle(
-                  color: navy,
-                  fontSize: 10,
-                ),
+                style: poppins(size: 12, height: 1.2),
               ),
             ],
           ),
@@ -305,103 +264,122 @@ class _HomePageState extends State<HomePage> {
         IconButton(
           tooltip: 'Riwayat notifikasi',
           onPressed: _openNotifications,
-          icon: const Icon(
-            Icons.notifications_none,
-            color: navy,
-            size: 25,
-          ),
+          icon: const Icon(Icons.notifications_none, color: navy, size: 30),
         ),
       ],
     );
   }
 
-  // KARTU SALDO
 
   Widget _buildBalanceCard() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(17, 15, 17, 14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF20213F),
-            Color(0xFF285783),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(17),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Saldo Tersisa',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints.tightFor(
-                  width: 30,
-                  height: 30,
-                ),
-                onPressed: () {
-                  setState(() {
-                    _hideBalance = !_hideBalance;
-                  });
-                },
-                icon: Icon(
-                  _hideBalance
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: Colors.white,
-                  size: 18,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            _hideBalance ? '••••••••' : _formatRupiah(300000),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 21,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Divider(
-            color: Colors.white30,
-            height: 15,
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: _balanceDetail(
-                  'Pemasukan Bulan Ini',
-                  150000,
-                ),
-              ),
-              Container(
-                width: 1,
-                height: 35,
-                color: Colors.white38,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _balanceDetail(
-                  'Pengeluaran Bulan Ini',
-                  150000,
-                ),
-              ),
-            ],
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x26153354),
+            blurRadius: 12,
+            offset: Offset(0, 4),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          children: [
+            // Bagian atas (gelap + efek cahaya kanan atas)
+            Stack(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(22, 20, 14, 18),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF15305A), Color(0xFF1C3F6E)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Saldo Tersisa',
+                        style: poppins(
+                          size: 15,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _hideBalance
+                            ? '••••••••'
+                            : _formatRupiah(300000, decimals: true),
+                        style: poppins(
+                          size: 27,
+                          weight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: -40,
+                  top: -50,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 170,
+                      height: 170,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: IconButton(
+                    onPressed: () =>
+                        setState(() => _hideBalance = !_hideBalance),
+                    icon: Icon(
+                      _hideBalance
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      color: Colors.white,
+                      size: 26,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            // Bagian bawah (biru terang)
+            Container(
+              width: double.infinity,
+              color: primaryBlue,
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 22),
+              child: IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _balanceDetail('Pemasukan Bulan ini', 150000),
+                    ),
+                    Container(width: 1, color: Colors.white70),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _balanceDetail('Pengeluaran Bulan ini', 150000),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -410,128 +388,103 @@ class _HomePageState extends State<HomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: Colors.white70,
-            fontSize: 9,
-          ),
-        ),
-        const SizedBox(height: 3),
+        Text(title, style: poppins(size: 11.5, color: Colors.white)),
+        const SizedBox(height: 2),
         Text(
           _hideBalance ? '••••••' : _formatRupiah(amount),
-          style: const TextStyle(
+          style: poppins(
+            size: 15,
+            weight: FontWeight.w600,
             color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
           ),
         ),
       ],
     );
   }
 
-  // KARTU BUDGET
 
   Widget _buildBudgetCard() {
     const double usedBudget = 0.64;
 
     return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: const Color(0xFFE8DADA),
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Budget Oktober',
-                  style: TextStyle(
-                    color: navy,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: poppins(size: 12, weight: FontWeight.w700),
                 ),
               ),
               Text(
-                'Terpakai 64% · Sisa ${_formatRupiah(535000)}',
-                style: const TextStyle(
-                  color: Colors.black54,
-                  fontSize: 8,
-                ),
+                'Terpakai 64% · Sisa ${_thousands(535000)}',
+                style: poppins(size: 10, color: Colors.black54),
               ),
             ],
           ),
-          const SizedBox(height: 9),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: const LinearProgressIndicator(
-              value: usedBudget,
-              minHeight: 7,
-              backgroundColor: Color(0xFFE8E1E1),
-              color: Color(0xFF285783),
-            ),
-          ),
           const SizedBox(height: 8),
-          const Text(
+          _progressBar(usedBudget, height: 10),
+          const SizedBox(height: 8),
+          Text(
             'Makan sudah 85% dari budget. Hati-hati ya!',
-            style: TextStyle(
-              color: Colors.black54,
-              fontSize: 9,
-            ),
+            style: poppins(size: 10.5, color: Colors.black87),
           ),
         ],
       ),
     );
   }
 
-  // JUDUL BAGIAN
+  BoxDecoration _cardDecoration() {
+    return BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFDADDE6)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x14153354),
+          blurRadius: 8,
+          offset: Offset(0, 3),
+        ),
+      ],
+    );
+  }
 
-  Widget _buildSectionHeading(
-      String title, {
-        required VoidCallback onSeeAll,
-      }) {
+  Widget _progressBar(double value, {double height = 10}) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: LinearProgressIndicator(
+        value: value,
+        minHeight: height,
+        backgroundColor: const Color(0xFFDCDCDC),
+        valueColor: const AlwaysStoppedAnimation<Color>(primaryBlue),
+      ),
+    );
+  }
+
+
+  Widget _buildSectionHeading(String title, {required VoidCallback onSeeAll}) {
     return Row(
       children: [
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              color: navy,
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-            ),
+            style: poppins(size: 17, weight: FontWeight.w600),
           ),
         ),
         InkWell(
           onTap: onSeeAll,
           borderRadius: BorderRadius.circular(8),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: 4,
-              horizontal: 2,
-            ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
             child: Row(
               children: [
-                Text(
-                  'Lihat Semuanya',
-                  style: TextStyle(
-                    color: blue,
-                    fontSize: 9,
-                  ),
-                ),
-                SizedBox(width: 3),
-                Icon(
-                  Icons.chevron_right,
-                  color: blue,
-                  size: 15,
-                ),
+                Text('Lihat Semuanya', style: poppins(size: 12, color: blue)),
+                const SizedBox(width: 6),
+                const Icon(Icons.chevron_right, color: navy, size: 16),
               ],
             ),
           ),
@@ -540,98 +493,60 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // KARTU TARGET TABUNGAN
 
   Widget _buildSavingTargetCard() {
     if (_isLoadingTargets) {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(18),
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-          ),
+          child: CircularProgressIndicator(strokeWidth: 2),
         ),
       );
     }
 
     if (_targets.isEmpty) {
       return Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: const Color(0xFFE8DADA),
-          ),
-        ),
-        child: const Text(
+        decoration: _cardDecoration(),
+        child: Text(
           'Belum ada target tabungan. Tambahkan target pertamamu.',
-          style: TextStyle(
-            color: Colors.black54,
-            fontSize: 11,
-          ),
+          style: poppins(size: 12, color: Colors.black54),
         ),
       );
     }
 
     final target = _targets.first;
-    final remainingDays =
-        target.deadline.difference(DateTime.now()).inDays;
+    final remainingDays = target.deadline.difference(DateTime.now()).inDays;
 
     return InkWell(
       onTap: _openTargets,
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: const Color(0xFFE8DADA),
-          ),
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        decoration: _cardDecoration(),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 35,
-                  height: 35,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF55E65B),
-                    shape: BoxShape.circle,
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3CFF3C),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(
-                    target.icon,
-                    color: const Color(0xFF153354),
-                    size: 21,
-                  ),
+                  child: Icon(target.icon, color: navy, size: 18),
                 ),
-                const SizedBox(width: 9),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        target.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: navy,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${_formatRupiah(target.saved)} / '
-                            '${_formatRupiah(target.goal)}',
-                        style: const TextStyle(
-                          color: Colors.black54,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    target.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: poppins(size: 16, weight: FontWeight.w600),
                   ),
                 ),
                 Column(
@@ -639,44 +554,32 @@ class _HomePageState extends State<HomePage> {
                     const Icon(
                       Icons.savings_outlined,
                       color: navy,
-                      size: 18,
+                      size: 26,
                     ),
-                    const SizedBox(height: 3),
                     Text(
-                      '${(target.progress * 100).round()}%',
-                      style: const TextStyle(
-                        color: navy,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      '${(target.progress * 100).round()} %',
+                      style: poppins(size: 10, weight: FontWeight.w700),
                     ),
                   ],
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: LinearProgressIndicator(
-                value: target.progress,
-                minHeight: 7,
-                backgroundColor: const Color(0xFFE8E1E1),
-                color: const Color(0xFF285783),
+            Transform.translate(
+              offset: const Offset(0, -6),
+              child: Text(
+                '${_formatRupiah(target.saved)} / ${_formatRupiah(target.goal)}',
+                style: poppins(size: 12),
               ),
             ),
-            const SizedBox(height: 7),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                remainingDays < 0
-                    ? 'Batas waktu: ${_formatDate(target.deadline)}'
-                    : '$remainingDays hari lagi hingga '
-                    '${_formatDate(target.deadline)}',
-                style: const TextStyle(
-                  color: Colors.black54,
-                  fontSize: 8,
-                ),
-              ),
+            const SizedBox(height: 2),
+            _progressBar(target.progress, height: 12),
+            const SizedBox(height: 8),
+            Text(
+              remainingDays < 0
+                  ? 'Batas waktu: ${_formatDate(target.deadline)}'
+                  : '$remainingDays hari lagi hingga '
+                      '${_formatDate(target.deadline)}',
+              style: poppins(size: 9, color: Colors.black87),
             ),
           ],
         ),
@@ -684,165 +587,48 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // TRANSAKSI TERAKHIR
 
   Widget _buildTransaction({
-    required IconData icon,
     required String title,
     required String date,
     required String amount,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
           Container(
-            width: 39,
-            height: 39,
+            width: 56,
+            height: 56,
             decoration: const BoxDecoration(
-              color: Color(0xFFFFDDAA),
+              color: Color(0xFFFFE7B8),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              icon,
-              color: const Color(0xFFB87916),
-              size: 20,
+            child: const Icon(
+              Icons.restaurant,
+              color: Color(0xFFB87916),
+              size: 28,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: navy,
-                    fontSize: 10,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  date,
-                  style: const TextStyle(
-                    color: navy,
-                    fontSize: 9,
-                  ),
-                ),
+                Text(title, style: poppins(size: 13, height: 1.5)),
+                Text(date, style: poppins(size: 12, height: 1.5)),
               ],
             ),
           ),
           Text(
             amount,
-            style: const TextStyle(
-              color: Color(0xFFD71920),
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
+            style: poppins(
+              size: 17,
+              weight: FontWeight.w600,
+              color: const Color(0xFFB00000),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  // NAVIGASI BAWAH
-
-  Widget _buildBottomNavigation() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(5, 6, 5, 7),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: Color(0xFFEEEEEE),
-          ),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _navItem(
-            Icons.home_outlined,
-            'Home',
-            selected: true,
-            onTap: () {},
-          ),
-          _navItem(
-            Icons.history,
-            'Riwayat',
-            onTap: () {
-              _showNotIntegratedMessage('Riwayat');
-            },
-          ),
-          GestureDetector(
-            onTap: () {
-              _showNotIntegratedMessage('Tambah Transaksi');
-            },
-            child: Container(
-              width: 46,
-              height: 46,
-              decoration: const BoxDecoration(
-                color: Color(0xFF20213F),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.add,
-                color: Colors.white,
-                size: 27,
-              ),
-            ),
-          ),
-          _navItem(
-            Icons.show_chart,
-            'Analisis',
-            onTap: () {
-              _showNotIntegratedMessage('Analisis');
-            },
-          ),
-          _navItem(
-            Icons.track_changes_outlined,
-            'Target',
-            onTap: _openTargets,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _navItem(
-      IconData icon,
-      String label, {
-        bool selected = false,
-        required VoidCallback onTap,
-      }) {
-    final color = selected ? navy : Colors.grey;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 7,
-          vertical: 2,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: color,
-              size: 20,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 9,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
