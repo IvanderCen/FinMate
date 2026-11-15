@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:finmate/bottom_navbar.dart';
 import 'package:finmate/pages/home_page.dart';
+import 'package:finmate/pages/login_page.dart'; // BARU
 import 'package:finmate/transactions/tambah_transaksi.dart';
 import 'package:finmate/transactions/riwayat_transaksi.dart';
 
@@ -13,9 +14,12 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp( // BARU: 'const' dihapus
       debugShowCheckedModeBanner: false,
-      home: MainPage(),
+      home: const LoginPage(), // BARU: awalnya MainPage()
+      routes: { // BARU
+        '/home': (context) => const MainPage(),
+      },
     );
   }
 }
