@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:finmate/bottom_navbar.dart';
-import 'package:finmate/home.dart';
+import 'package:finmate/pages/home_page.dart';
 import 'package:finmate/transactions/tambah_transaksi.dart';
 import 'package:finmate/transactions/riwayat_transaksi.dart';
 
@@ -30,7 +30,7 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   int _selectedIndex = 0;
 
-  final List<Widget> _pages = const [Home(), RiwayatTransaksi()];
+  final List<Widget> _pages = const [HomePage(), RiwayatTransaksi()];
 
   void _handleNavigation(int index) {
     if (index == 0 || index == 1) {
