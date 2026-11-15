@@ -1,17 +1,33 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const Color targetNavy = Color(0xFF153354);
 const Color targetBlue = Color(0xFF4F8BFF);
-const Color targetBackground = Color(0xFFF5F7FB);
+const Color targetBackground = Color(0xFFF4F6FB);
+const Color targetSky = Color(0xFF1E9FE0);
+const Color targetGreen = Color(0xFF3CFF3C);
+
+TextStyle _poppins({
+  double size = 12,
+  FontWeight weight = FontWeight.w400,
+  Color color = targetNavy,
+}) {
+  return GoogleFonts.poppins(
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+  );
+}
 
 class SavingTarget {
   String name;
   double saved;
   double goal;
   DateTime deadline;
+  DateTime? completedAt;
   IconData icon;
 
   SavingTarget({
@@ -20,6 +36,7 @@ class SavingTarget {
     required this.goal,
     required this.deadline,
     required this.icon,
+    this.completedAt,
   });
 
   double get progress {
@@ -27,12 +44,15 @@ class SavingTarget {
     return (saved / goal).clamp(0.0, 1.0);
   }
 
+  bool get isCompleted => goal > 0 && saved >= goal;
+
   Map<String, dynamic> toJson() {
     return {
       'name': name,
       'saved': saved,
       'goal': goal,
       'deadline': deadline.toIso8601String(),
+      'completedAt': completedAt?.toIso8601String(),
       'iconCodePoint': icon.codePoint,
       'iconFontFamily': icon.fontFamily,
       'iconFontPackage': icon.fontPackage,
@@ -41,19 +61,13 @@ class SavingTarget {
   }
 
   static IconData _iconFromCodePoint(int? codePoint) {
-    if (codePoint == Icons.laptop_mac.codePoint) {
-      return Icons.laptop_mac;
-    }
+    if (codePoint == Icons.laptop_mac.codePoint) return Icons.laptop_mac;
     if (codePoint == Icons.flight_takeoff.codePoint) {
       return Icons.flight_takeoff;
     }
     if (codePoint == Icons.savings_outlined.codePoint) {
       return Icons.savings_outlined;
     }
-    if (codePoint == Icons.flag_outlined.codePoint) {
-      return Icons.flag_outlined;
-    }
-
     return Icons.flag_outlined;
   }
 
@@ -63,6 +77,9 @@ class SavingTarget {
       saved: (json['saved'] as num).toDouble(),
       goal: (json['goal'] as num).toDouble(),
       deadline: DateTime.parse(json['deadline'] as String),
+      completedAt: json['completedAt'] == null
+          ? null
+          : DateTime.tryParse(json['completedAt'] as String),
       icon: _iconFromCodePoint(json['iconCodePoint'] as int?),
     );
   }
@@ -117,26 +134,17 @@ class _TargetPageState extends State<TargetPage> {
     try {
       final preferences = await SharedPreferences.getInstance();
       final savedData = preferences.getString(_targetsStorageKey);
-
-      if (savedData == null) {
-        return;
-      }
+      if (savedData == null) return;
 
       final decodedData = jsonDecode(savedData) as List<dynamic>;
-
       final loadedTargets = decodedData
-          .map(
-            (item) => SavingTarget.fromJson(
-          Map<String, dynamic>.from(item as Map),
-        ),
-      )
+          .map((item) => SavingTarget.fromJson(
+                Map<String, dynamic>.from(item as Map),
+              ))
           .toList();
 
       if (!mounted) return;
-
-      setState(() {
-        targets = loadedTargets;
-      });
+      setState(() => targets = loadedTargets);
     } catch (error) {
       debugPrint('Gagal memuat target: $error');
     }
@@ -145,20 +153,13 @@ class _TargetPageState extends State<TargetPage> {
   Future<void> _saveTargets() async {
     try {
       final preferences = await SharedPreferences.getInstance();
-
       final encodedData = jsonEncode(
         targets.map((target) => target.toJson()).toList(),
       );
-
-      await preferences.setString(
-        _targetsStorageKey,
-        encodedData,
-      );
+      await preferences.setString(_targetsStorageKey, encodedData);
     } catch (error) {
       debugPrint('Gagal menyimpan target: $error');
-
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Data target belum berhasil disimpan.'),
@@ -169,28 +170,47 @@ class _TargetPageState extends State<TargetPage> {
   }
 
   String formatRupiah(double value) {
-    final amount = value.toInt().toString();
-
-    final result = amount.replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    final result = value.toInt().toString().replaceAllMapped(
+          RegExp(r'\B(?=(\d{3})+(?!\d))'),
           (match) => '.',
-    );
-
+        );
     return 'Rp $result';
   }
 
-  // =========================================================
-  // TAMBAH TARGET
-  // =========================================================
+  String _formatDate(DateTime date) {
+    const months = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+    return '${date.day.toString().padLeft(2, '0')} '
+        '${months[date.month - 1]} ${date.year}';
+  }
 
-  void showAddTargetDialog() {
-    final nameController = TextEditingController();
-    final goalController = TextEditingController();
-    final savedController = TextEditingController(text: '0');
+  // ---------- FORM TAMBAH / EDIT (satu dialog untuk keduanya) ----------
 
-    DateTime selectedDate = DateTime.now().add(
-      const Duration(days: 90),
+  void showTargetForm({int? index}) {
+    final existing = index == null ? null : targets[index];
+    final isEdit = existing != null;
+
+    final nameController = TextEditingController(text: existing?.name ?? '');
+    final goalController = TextEditingController(
+      text: existing == null ? '' : existing.goal.toInt().toString(),
     );
+    final savedController = TextEditingController(
+      text: existing == null ? '0' : existing.saved.toInt().toString(),
+    );
+
+    DateTime selectedDate =
+        existing?.deadline ?? DateTime.now().add(const Duration(days: 90));
+
+    InputDecoration deco(String label, IconData icon, {String? hint}) {
+      return InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: Icon(icon),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      );
+    }
 
     showDialog(
       context: context,
@@ -199,13 +219,9 @@ class _TargetPageState extends State<TargetPage> {
           builder: (context, setDialogState) {
             return AlertDialog(
               backgroundColor: Colors.white,
-              title: const Text(
-                'Tambah Target Tabungan',
-                style: TextStyle(
-                  color: targetNavy,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
+              title: Text(
+                isEdit ? 'Edit Target Tabungan' : 'Tambah Target Tabungan',
+                style: _poppins(size: 17, weight: FontWeight.w700),
               ),
               content: SingleChildScrollView(
                 child: Column(
@@ -213,38 +229,29 @@ class _TargetPageState extends State<TargetPage> {
                   children: [
                     TextField(
                       controller: nameController,
-                      decoration: InputDecoration(
-                        labelText: 'Nama Target',
-                        hintText: 'Contoh: Beli Laptop',
-                        prefixIcon: const Icon(Icons.flag_outlined),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                      decoration: deco(
+                        'Nama Target',
+                        Icons.flag_outlined,
+                        hint: 'Contoh: Beli Laptop',
                       ),
                     ),
                     const SizedBox(height: 14),
                     TextField(
                       controller: goalController,
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: 'Nominal Target (Rp)',
-                        hintText: 'Contoh: 10000000',
-                        prefixIcon: const Icon(Icons.payments_outlined),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                      decoration: deco(
+                        'Nominal Target (Rp)',
+                        Icons.payments_outlined,
+                        hint: 'Contoh: 10000000',
                       ),
                     ),
                     const SizedBox(height: 14),
                     TextField(
                       controller: savedController,
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: 'Tabungan Terkumpul (Rp)',
-                        prefixIcon: const Icon(Icons.savings_outlined),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                      decoration: deco(
+                        'Tabungan Terkumpul (Rp)',
+                        Icons.savings_outlined,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -258,37 +265,32 @@ class _TargetPageState extends State<TargetPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Tanggal Target',
-                            style: TextStyle(
-                              color: targetNavy,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: _poppins(weight: FontWeight.w600),
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
-                            style: const TextStyle(
-                              color: targetNavy,
-                            ),
+                            _formatDate(selectedDate),
+                            style: _poppins(),
                           ),
                           TextButton.icon(
                             onPressed: () async {
                               final date = await showDatePicker(
                                 context: context,
                                 initialDate: selectedDate,
-                                firstDate: DateTime.now(),
+                                firstDate: DateTime(2020),
                                 lastDate: DateTime(2035),
                               );
-
                               if (date != null) {
-                                setDialogState(() {
-                                  selectedDate = date;
-                                });
+                                setDialogState(() => selectedDate = date);
                               }
                             },
                             icon: const Icon(Icons.calendar_month),
-                            label: const Text('Pilih Tanggal'),
+                            label: Text(
+                              isEdit ? 'Ubah Tanggal' : 'Pilih Tanggal',
+                              style: _poppins(color: targetBlue),
+                            ),
                           ),
                         ],
                       ),
@@ -298,10 +300,8 @@ class _TargetPageState extends State<TargetPage> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                  },
-                  child: const Text('Batal'),
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text('Batal', style: _poppins(color: Colors.grey)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -323,236 +323,60 @@ class _TargetPageState extends State<TargetPage> {
                         const SnackBar(
                           content: Text(
                             'Periksa nama dan nominal tabungan. '
-                                'Nominal terkumpul tidak boleh melebihi target.',
+                            'Nominal terkumpul tidak boleh melebihi target.',
                           ),
                         ),
                       );
                       return;
                     }
 
+                    final done = saved >= goal;
+
                     setState(() {
-                      targets.add(
-                        SavingTarget(
-                          name: name,
-                          saved: saved,
-                          goal: goal,
-                          deadline: selectedDate,
-                          icon: Icons.flag_outlined,
-                        ),
-                      );
+                      if (existing == null) {
+                        targets.add(
+                          SavingTarget(
+                            name: name,
+                            saved: saved,
+                            goal: goal,
+                            deadline: selectedDate,
+                            icon: Icons.flag_outlined,
+                            completedAt: done ? DateTime.now() : null,
+                          ),
+                        );
+                      } else {
+                        existing.name = name;
+                        existing.goal = goal;
+                        existing.saved = saved;
+                        existing.deadline = selectedDate;
+                        if (done) {
+                          existing.completedAt ??= DateTime.now();
+                        } else {
+                          existing.completedAt = null;
+                        }
+                      }
                     });
 
                     await _saveTargets();
 
                     if (!mounted || !dialogContext.mounted) return;
-
                     Navigator.pop(dialogContext);
 
                     ScaffoldMessenger.of(this.context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content: Text(
-                          'Target tabungan berhasil ditambahkan!',
+                          isEdit
+                              ? 'Target berhasil diperbarui!'
+                              : 'Target tabungan berhasil ditambahkan!',
                         ),
                         backgroundColor: Colors.green,
                       ),
                     );
                   },
-                  child: const Text('Simpan'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    ).then((_) {
-      nameController.dispose();
-      goalController.dispose();
-      savedController.dispose();
-    });
-  }
-
-  // =========================================================
-  // EDIT TARGET
-  // =========================================================
-
-  void showEditTargetDialog(int index) {
-    final target = targets[index];
-
-    final nameController = TextEditingController(
-      text: target.name,
-    );
-
-    final goalController = TextEditingController(
-      text: target.goal.toInt().toString(),
-    );
-
-    final savedController = TextEditingController(
-      text: target.saved.toInt().toString(),
-    );
-
-    DateTime selectedDate = target.deadline;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              title: const Text(
-                'Edit Target Tabungan',
-                style: TextStyle(
-                  color: targetNavy,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      decoration: InputDecoration(
-                        labelText: 'Nama Target',
-                        prefixIcon: const Icon(Icons.flag_outlined),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: goalController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: 'Nominal Target (Rp)',
-                        prefixIcon: const Icon(Icons.payments_outlined),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: savedController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: 'Tabungan Terkumpul (Rp)',
-                        prefixIcon: const Icon(Icons.savings_outlined),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: targetBackground,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Tanggal Target',
-                            style: TextStyle(
-                              color: targetNavy,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            '${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
-                            style: const TextStyle(
-                              color: targetNavy,
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () async {
-                              final date = await showDatePicker(
-                                context: context,
-                                initialDate: selectedDate.isBefore(
-                                  DateTime.now(),
-                                )
-                                    ? DateTime.now()
-                                    : selectedDate,
-                                firstDate: DateTime.now(),
-                                lastDate: DateTime(2035),
-                              );
-
-                              if (date != null) {
-                                setDialogState(() {
-                                  selectedDate = date;
-                                });
-                              }
-                            },
-                            icon: const Icon(Icons.calendar_month),
-                            label: const Text('Ubah Tanggal'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                  },
-                  child: const Text('Batal'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: targetBlue,
-                    foregroundColor: Colors.white,
+                  child: Text(
+                    isEdit ? 'Simpan Perubahan' : 'Simpan',
+                    style: _poppins(color: Colors.white),
                   ),
-                  onPressed: () async {
-                    final name = nameController.text.trim();
-                    final goal = double.tryParse(goalController.text);
-                    final saved = double.tryParse(savedController.text);
-
-                    if (name.isEmpty ||
-                        goal == null ||
-                        goal <= 0 ||
-                        saved == null ||
-                        saved < 0 ||
-                        saved > goal) {
-                      ScaffoldMessenger.of(this.context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Periksa nama dan nominal. '
-                                'Tabungan terkumpul tidak boleh melebihi target.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-
-                    setState(() {
-                      target.name = name;
-                      target.goal = goal;
-                      target.saved = saved;
-                      target.deadline = selectedDate;
-                    });
-
-                    await _saveTargets();
-
-                    if (!mounted || !dialogContext.mounted) return;
-
-                    Navigator.pop(dialogContext);
-
-                    ScaffoldMessenger.of(this.context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Target berhasil diperbarui!'),
-                        backgroundColor: Colors.green,
-                      ),
-                    );
-                  },
-                  child: const Text('Simpan Perubahan'),
                 ),
               ],
             );
@@ -565,10 +389,6 @@ class _TargetPageState extends State<TargetPage> {
       savedController.dispose();
     });
   }
-
-  // =========================================================
-  // HAPUS TARGET
-  // =========================================================
 
   void deleteTarget(int index) {
     final targetName = targets[index].name;
@@ -577,35 +397,24 @@ class _TargetPageState extends State<TargetPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Hapus Target?'),
+          title: Text('Hapus Target?', style: _poppins(size: 17, weight: FontWeight.w700)),
           content: Text(
             'Apakah kamu yakin ingin menghapus target "$targetName"?',
+            style: _poppins(),
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Batal'),
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text('Batal', style: _poppins(color: Colors.grey)),
             ),
             TextButton(
               onPressed: () async {
-                setState(() {
-                  targets.removeAt(index);
-                });
-
+                setState(() => targets.removeAt(index));
                 await _saveTargets();
-
                 if (!mounted || !dialogContext.mounted) return;
-
                 Navigator.pop(dialogContext);
               },
-              child: const Text(
-                'Hapus',
-                style: TextStyle(
-                  color: Colors.red,
-                ),
-              ),
+              child: Text('Hapus', style: _poppins(color: Colors.red)),
             ),
           ],
         );
@@ -613,16 +422,8 @@ class _TargetPageState extends State<TargetPage> {
     );
   }
 
-  // =========================================================
-  // DETAIL TARGET
-  // =========================================================
-
   void showTargetDetail(SavingTarget target) {
-    final remaining = (target.goal - target.saved).clamp(
-      0.0,
-      target.goal,
-    );
-
+    final remaining = (target.goal - target.saved).clamp(0.0, target.goal);
     final daysLeft = target.deadline.difference(DateTime.now()).inDays;
 
     showModalBottomSheet(
@@ -630,11 +431,9 @@ class _TargetPageState extends State<TargetPage> {
       backgroundColor: Colors.white,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -654,52 +453,53 @@ class _TargetPageState extends State<TargetPage> {
               const SizedBox(height: 24),
               Text(
                 target.name,
-                style: const TextStyle(
-                  color: targetNavy,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 22,
-                ),
+                style: _poppins(size: 22, weight: FontWeight.w700),
               ),
               const SizedBox(height: 20),
-              _detailRow(
-                'Target Tabungan',
-                formatRupiah(target.goal),
-              ),
-              _detailRow(
-                'Sudah Terkumpul',
-                formatRupiah(target.saved),
-              ),
-              _detailRow(
-                'Sisa Tabungan',
-                formatRupiah(remaining),
-              ),
+              _detailRow('Target Tabungan', formatRupiah(target.goal)),
+              _detailRow('Sudah Terkumpul', formatRupiah(target.saved)),
+              _detailRow('Sisa Tabungan', formatRupiah(remaining)),
               _detailRow(
                 'Progress',
                 '${(target.progress * 100).toStringAsFixed(0)}%',
               ),
-              _detailRow(
-                'Batas Waktu',
-                '${target.deadline.day}/${target.deadline.month}/${target.deadline.year}',
-              ),
+              _detailRow('Batas Waktu', _formatDate(target.deadline)),
               _detailRow(
                 'Sisa Waktu',
                 daysLeft < 0 ? 'Lewat tenggat' : '$daysLeft hari',
               ),
               const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: targetBlue,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.all(14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: targetBlue,
+                        padding: const EdgeInsets.all(14),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        showTargetForm(index: targets.indexOf(target));
+                      },
+                      child: Text('Edit', style: _poppins(color: Colors.white)),
+                    ),
                   ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  child: const Text('Tutup'),
-                ),
-              ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        padding: const EdgeInsets.all(14),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        deleteTarget(targets.indexOf(target));
+                      },
+                      child: Text('Hapus', style: _poppins(color: Colors.white)),
+                    ),
+                  ),
+                ],
+              ),          
               const SizedBox(height: 12),
             ],
           ),
@@ -714,111 +514,60 @@ class _TargetPageState extends State<TargetPage> {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.grey,
-              ),
-            ),
+            child: Text(label, style: _poppins(color: Colors.black)),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              color: targetNavy,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          Text(value, style: _poppins(weight: FontWeight.w600)),
         ],
       ),
     );
   }
 
-  // =========================================================
-  // TAMPILAN UTAMA
-  // =========================================================
-
   @override
   Widget build(BuildContext context) {
-    final totalGoal = targets.fold<double>(
-      0,
-          (sum, target) => sum + target.goal,
-    );
+    final totalGoal = targets.fold<double>(0, (s, t) => s + t.goal);
+    final totalSaved = targets.fold<double>(0, (s, t) => s + t.saved);
 
-    final totalSaved = targets.fold<double>(
-      0,
-          (sum, target) => sum + target.saved,
-    );
+    final activeTargets = targets.where((t) => !t.isCompleted).toList();
+    final doneTargets = targets.where((t) => t.isCompleted).toList();
 
     return Scaffold(
       backgroundColor: targetBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 500,
-            ),
+            constraints: const BoxConstraints(maxWidth: 500),
             child: Column(
               children: [
                 _buildHeader(),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                     children: [
-                      _buildSummaryCard(
-                        totalGoal,
-                        totalSaved,
+                      _buildSummaryCard(totalGoal, totalSaved),
+                      const SizedBox(height: 24),
+                      _buildSectionRow(
+                        'Target Tabungan',
+                        trailing: _buildNewTargetButton(),
                       ),
-                      const SizedBox(height: 25),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Target Saya',
-                            style: TextStyle(
-                              color: targetNavy,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            '${targets.length} Target',
-                            style: const TextStyle(
-                              color: Colors.grey,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       if (targets.isEmpty)
                         _buildEmptyState()
-                      else
-                        ...targets.asMap().entries.map((entry) {
-                          return _buildTargetCard(
-                            entry.value,
-                            entry.key,
-                          );
-                        }),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: showAddTargetDialog,
-                          icon: const Icon(Icons.add),
-                          label: const Text('Tambah Target Baru'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: targetBlue,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 15,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
+                      else if (activeTargets.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            'Semua target sudah tercapai. Hebat!',
+                            style: _poppins(color: Colors.grey),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
+                        )
+                      else
+                        ...activeTargets.map(_buildTargetCard),
+                      if (doneTargets.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        _buildSectionRow('Target Tercapai'),
+                        const SizedBox(height: 12),
+                        ...doneTargets.map(_buildTargetCard),
+                      ],
                     ],
                   ),
                 ),
@@ -830,75 +579,72 @@ class _TargetPageState extends State<TargetPage> {
     );
   }
 
-  // =========================================================
-  // HEADER
-  // =========================================================
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-      child: Row(
-        children: [
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Target Tabungan',
-                  style: TextStyle(
-                    color: targetNavy,
-                    fontSize: 23,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 5),
-                Text(
-                  'Wujudkan impianmu satu per satu!',
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Target', style: _poppins(size: 26, weight: FontWeight.w700)),
+            Text(
+              'Wujudkan impianmu satu per satu!',
+              style: _poppins(size: 12, color: Colors.grey),
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.flag_outlined,
-              color: targetBlue,
-              size: 25,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  // =========================================================
-  // KARTU RINGKASAN
-  // =========================================================
+  Widget _buildSectionRow(String title, {Widget? trailing}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title, style: _poppins(size: 17, weight: FontWeight.w600)),
+        if (trailing != null) trailing,
+      ],
+    );
+  }
 
-  Widget _buildSummaryCard(
-      double totalGoal,
-      double totalSaved,
-      ) {
-    final progress = totalGoal > 0
-        ? (totalSaved / totalGoal).clamp(0.0, 1.0)
-        : 0.0;
+  Widget _buildNewTargetButton() {
+    return InkWell(
+      onTap: () => showTargetForm(),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                border: Border.all(color: targetNavy, width: 1.6),
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: const Icon(Icons.add, size: 17, color: targetNavy),
+            ),
+            const SizedBox(width: 8),
+            Text('Target Baru', style: _poppins(size: 11)),
+          ],
+        ),
+      ),
+    );
+  }
+
+
+  Widget _buildSummaryCard(double totalGoal, double totalSaved) {
+    final progress =
+        totalGoal > 0 ? (totalSaved / totalGoal).clamp(0.0, 1.0) : 0.0;
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            targetNavy,
-            Color(0xFF285783),
-          ],
+          colors: [targetNavy, Color(0xFF285783)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -914,284 +660,176 @@ class _TargetPageState extends State<TargetPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Total Tabungan Terkumpul',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-            ),
+            style: _poppins(size: 13, color: Colors.white70),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Text(
             formatRupiah(totalSaved),
-            style: const TextStyle(
+            style: _poppins(
+              size: 26,
+              weight: FontWeight.w700,
               color: Colors.white,
-              fontSize: 27,
-              fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Progress keseluruhan',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                ),
+                style: _poppins(size: 12, color: Colors.white70),
               ),
               Text(
                 '${(progress * 100).toStringAsFixed(0)}%',
-                style: const TextStyle(
+                style: _poppins(
+                  size: 13,
+                  weight: FontWeight.w600,
                   color: Colors.white,
-                  fontWeight: FontWeight.bold,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 9,
-              backgroundColor: Colors.white24,
-              color: const Color(0xFF76A5FF),
-            ),
-          ),
+          _progressBar(progress, height: 10),
           const SizedBox(height: 12),
           Text(
             'Dari total target ${formatRupiah(totalGoal)}',
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 12,
-            ),
+            style: _poppins(size: 12, color: Colors.white70),
           ),
         ],
       ),
     );
   }
 
-  // =========================================================
-  // KARTU TARGET
-  // =========================================================
-
-  Widget _buildTargetCard(
-      SavingTarget target,
-      int index,
-      ) {
-    final remaining = (target.goal - target.saved).clamp(
-      0.0,
-      target.goal,
+  Widget _progressBar(double value, {double height = 10}) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: LinearProgressIndicator(
+        value: value,
+        minHeight: height,
+        backgroundColor: Colors.white,
+        valueColor: const AlwaysStoppedAnimation<Color>(targetSky),
+      ),
     );
+  }
 
-    final isCompleted = target.saved >= target.goal;
+
+  Widget _buildTargetCard(SavingTarget target) {
+    final completed = target.isCompleted;
+
+    final footer = completed
+        ? 'Selesai : ${_formatDate(target.completedAt ?? target.deadline)}'
+        : 'Batas waktu : ${_formatDate(target.deadline)}';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(17),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color(0xFFF0F0F0),
-        ),
+        color: targetNavy,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF1FF),
-                  borderRadius: BorderRadius.circular(13),
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(
+                  color: targetGreen,
+                  shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  target.icon,
-                  color: targetBlue,
-                  size: 25,
-                ),
+                child: Icon(target.icon, color: targetNavy, size: 19),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      target.name,
-                      style: const TextStyle(
-                        color: targetNavy,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      '${formatRupiah(target.saved)} / '
-                          '${formatRupiah(target.goal)}',
-                      style: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              PopupMenuButton<String>(
-                onSelected: (value) {
-                  if (value == 'detail') {
-                    showTargetDetail(target);
-                  } else if (value == 'edit') {
-                    showEditTargetDialog(index);
-                  } else if (value == 'delete') {
-                    deleteTarget(index);
-                  }
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'detail',
-                    child: Text('Lihat Detail'),
-                  ),
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Text('Edit Target'),
-                  ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Hapus Target'),
-                  ),
-                ],
-                icon: const Icon(
-                  Icons.more_vert,
-                  color: Colors.grey,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Progress',
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 12,
-                ),
-              ),
-              Text(
-                '${(target.progress * 100).toStringAsFixed(0)}%',
-                style: const TextStyle(
-                  color: targetBlue,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 9),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: target.progress,
-              minHeight: 9,
-              backgroundColor: const Color(0xFFE8EDF5),
-              color: isCompleted ? Colors.green : targetBlue,
-            ),
-          ),
-          const SizedBox(height: 13),
-          Row(
-            children: [
-              Icon(
-                isCompleted
-                    ? Icons.check_circle
-                    : Icons.account_balance_wallet_outlined,
-                size: 15,
-                color: isCompleted ? Colors.green : Colors.grey,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
                 child: Text(
-                  isCompleted
-                      ? 'Target berhasil tercapai!'
-                      : 'Sisa ${formatRupiah(remaining)}',
-                  style: TextStyle(
-                    color: isCompleted ? Colors.green : Colors.grey,
-                    fontSize: 11,
+                  target.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _poppins(
+                    size: 17,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
                   ),
                 ),
               ),
-              Text(
-                '${target.deadline.day}/'
-                    '${target.deadline.month}/'
-                    '${target.deadline.year}',
-                style: const TextStyle(
-                  color: Colors.grey,
-                  fontSize: 11,
+              InkWell(
+                onTap: () => showTargetDetail(target),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Detail',
+                        style: _poppins(size: 12, color: Colors.white),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.chevron_right,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () {
-                showTargetDetail(target);
-              },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: targetBlue,
-                side: const BorderSide(
-                  color: targetBlue,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    '${formatRupiah(target.saved)} / ${formatRupiah(target.goal)}',
+                    style: _poppins(size: 12, color: Colors.white),
+                  ),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                Text(
+                  '${(target.progress * 100).toStringAsFixed(0)} %',
+                  style: _poppins(
+                    size: 12,
+                    weight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
                 ),
-              ),
-              child: const Text('Lihat Detail Target'),
+              ],
             ),
-          ),
+            const SizedBox(height: 6),
+            _progressBar(target.progress),
+          const SizedBox(height: 8),
+          Text(footer, style: _poppins(size: 9, color: Colors.white)),
         ],
       ),
     );
   }
 
-  // =========================================================
-  // TAMPILAN KOSONG
-  // =========================================================
-
   Widget _buildEmptyState() {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(25),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
       ),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(
-            Icons.flag_outlined,
-            size: 50,
-            color: targetBlue,
-          ),
-          SizedBox(height: 12),
+          const Icon(Icons.flag_outlined, size: 50, color: targetBlue),
+          const SizedBox(height: 12),
           Text(
             'Belum Ada Target Tabungan',
-            style: TextStyle(
-              color: targetNavy,
-              fontWeight: FontWeight.bold,
-            ),
+            style: _poppins(weight: FontWeight.w600),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
             'Tambahkan target pertamamu dan mulai menabung!',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 12,
-            ),
+            style: _poppins(size: 12, color: Colors.grey),
           ),
         ],
       ),
