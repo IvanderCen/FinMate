@@ -48,6 +48,7 @@ class _MainPageState extends State<MainPage> {
           HomePage(
             onSeeAllTransactions: () => _handleNavigation(1),
             onSeeAllTargets: () => _handleNavigation(4),
+            onOpenBudget: () => _handleNavigation(3),
           ),
           const RiwayatTransaksi(),
           const SizedBox.shrink(), // slot tombol tambah (indeks 2)

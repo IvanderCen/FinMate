@@ -16,4 +16,14 @@ class UserRepository {
           (doc) => doc.exists ? AppUser.fromDoc(doc) : null,
         );
   }
+
+  Future<AppUser?> getUser(String uid) async {
+    final doc = await _col.doc(uid).get();
+    return doc.exists ? AppUser.fromDoc(doc) : null;
+  }
+
+  /// Memperbarui sebagian field (merge), dokumen dibuat bila belum ada.
+  Future<void> merge(String uid, Map<String, dynamic> data) {
+    return _col.doc(uid).set(data, SetOptions(merge: true));
+  }
 }

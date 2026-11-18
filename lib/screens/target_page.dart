@@ -82,6 +82,10 @@ class _TargetPageState extends State<TargetPage> {
         '${months[date.month - 1]} ${date.year}';
   }
 
+  // ---------- FORM TAMBAH / EDIT ----------
+  // Dialog dipisah ke widget sendiri (_TargetFormDialog) supaya controller
+  // dibuat & di-dispose oleh State dialog itu sendiri, bukan oleh halaman ini.
+
   Future<void> showTargetForm({SavingGoal? existing}) async {
     final isEdit = existing != null;
 
@@ -104,6 +108,25 @@ class _TargetPageState extends State<TargetPage> {
     );
   }
 
+
+  /// Menyisihkan uang dari Saldo Tersisa ke target yang belum tercapai.
+  Future<void> showAddSavings(SavingGoal target) async {
+    final added = await showDialog<int>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _AddSavingsDialog(service: _service, goal: target),
+    );
+
+    if (added == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${formatRupiah(added)} berhasil ditabung ke "${target.title}".',
+        ),
+        backgroundColor: Colors.green,
+      ),
+    );
+  }
 
   void deleteTarget(SavingGoal target) {
     showDialog(
@@ -541,7 +564,45 @@ class _TargetPageState extends State<TargetPage> {
             const SizedBox(height: 6),
             _progressBar(target.progress),
           const SizedBox(height: 8),
-          Text(footer, style: _poppins(size: 9, color: Colors.white)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  footer,
+                  style: _poppins(size: 9, color: Colors.white),
+                ),
+              ),
+              if (!completed)
+                InkWell(
+                  onTap: () => showAddSavings(target),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: targetGreen,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.add, size: 14, color: targetNavy),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Tambah Tabungan',
+                          style: _poppins(
+                            size: 10,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -611,6 +672,8 @@ class _TargetFormDialogState extends State<_TargetFormDialog> {
 
   @override
   void dispose() {
+    // Aman: dipanggil framework setelah dialog benar-benar dilepas
+    // dari tree (termasuk setelah animasi tutup selesai).
     _nameController.dispose();
     _goalController.dispose();
     _savedController.dispose();
@@ -681,6 +744,8 @@ class _TargetFormDialogState extends State<_TargetFormDialog> {
       }
 
       if (!mounted) return;
+      // Tidak ada setState setelah pop -> tidak membangun ulang dialog
+      // yang sedang ditutup.
       Navigator.of(context).pop(true);
     } on AppException catch (e) {
       if (!mounted) return;
@@ -779,6 +844,143 @@ class _TargetFormDialogState extends State<_TargetFormDialog> {
             _saving
                 ? 'Menyimpan...'
                 : (_isEdit ? 'Simpan Perubahan' : 'Simpan'),
+            style: _poppins(color: Colors.white),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+/// Dialog "Tambah Tabungan". Mengembalikan nominal yang ditabung (int) bila
+/// berhasil, atau null bila dibatalkan. Controller dimiliki State ini.
+class _AddSavingsDialog extends StatefulWidget {
+  const _AddSavingsDialog({required this.service, required this.goal});
+
+  final SavingGoalService service;
+  final SavingGoal goal;
+
+  @override
+  State<_AddSavingsDialog> createState() => _AddSavingsDialogState();
+}
+
+class _AddSavingsDialogState extends State<_AddSavingsDialog> {
+  final _controller = TextEditingController();
+  bool _saving = false;
+
+  int get _remaining => widget.goal.targetAmount - widget.goal.currentAmount;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  String _rupiah(num value) {
+    final digits = value.toInt().toString().replaceAllMapped(
+          RegExp(r'\B(?=(\d{3})+(?!\d))'),
+          (match) => '.',
+        );
+    return 'Rp $digits';
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    final amount = int.tryParse(_controller.text.trim()) ?? 0;
+    setState(() => _saving = true);
+    try {
+      await widget.service.addSavings(widget.goal, amount: amount);
+      if (!mounted) return;
+      Navigator.of(context).pop(amount);
+    } on AppException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _showError(e.message);
+    } catch (e) {
+      debugPrint('Gagal menambah tabungan: $e');
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _showError('Tabungan belum berhasil disimpan.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Colors.white,
+      title: Text(
+        'Tambah Tabungan',
+        style: _poppins(size: 17, weight: FontWeight.w700),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.goal.title,
+              style: _poppins(size: 14, weight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Sisa target ${_rupiah(_remaining)}',
+              style: _poppins(size: 11.5, color: Colors.black54),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              enabled: !_saving,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                labelText: 'Nominal Tabungan (Rp)',
+                prefixIcon: const Icon(Icons.savings_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _saving
+                    ? null
+                    : () => _controller.text = _remaining.toString(),
+                child: Text(
+                  'Penuhi sisa target',
+                  style: _poppins(size: 11.5, color: targetBlue),
+                ),
+              ),
+            ),
+            Text(
+              'Uang diambil dari Saldo Tersisa dan tidak dihitung sebagai '
+              'pengeluaran.',
+              style: _poppins(size: 10.5, color: Colors.black54),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: Text('Batal', style: _poppins(color: Colors.grey)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: targetBlue,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _saving ? null : _submit,
+          child: Text(
+            _saving ? 'Menyimpan...' : 'Simpan',
             style: _poppins(color: Colors.white),
           ),
         ),

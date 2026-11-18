@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'firebase_options.dart';
+import 'models/app_user.dart';
 import 'screens/login_page.dart';
 import 'screens/main_page.dart';
+import 'screens/onboarding_page.dart';
 import 'services/auth_service.dart';
 
 Future<void> main() async {
@@ -55,8 +59,59 @@ class _AuthGateState extends State<AuthGate> {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        if (snapshot.hasData) return const MainPage();
+        final user = snapshot.data;
+        if (user != null) return _UserGate(key: ValueKey(user.uid));
         return const LoginPage();
+      },
+    );
+  }
+}
+
+/// Setelah login: pengguna baru (onboarding_done == false) melihat halaman
+/// sambutan dulu, selebihnya langsung ke halaman utama.
+class _UserGate extends StatefulWidget {
+  const _UserGate({super.key});
+
+  @override
+  State<_UserGate> createState() => _UserGateState();
+}
+
+class _UserGateState extends State<_UserGate> {
+  final _auth = AuthService();
+  late final Stream<AppUser?> _userStream = _auth.watchCurrentUser();
+  Timer? _fallbackTimer;
+  bool _waitedTooLong = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Dokumen user dibuat sesaat setelah akun terdaftar. Bila tak kunjung
+    // ada (misalnya akun lama tanpa dokumen), jangan tertahan di loading.
+    _fallbackTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _waitedTooLong = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _fallbackTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<AppUser?>(
+      stream: _userStream,
+      builder: (context, snapshot) {
+        final user = snapshot.data;
+        if (user == null) {
+          if (_waitedTooLong || snapshot.hasError) return const MainPage();
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (!user.onboardingDone) return OnboardingPage(userName: user.name);
+        return const MainPage();
       },
     );
   }
