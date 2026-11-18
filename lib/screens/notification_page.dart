@@ -1,10 +1,16 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/notification_model.dart';
+import '../services/auth_service.dart';
+import '../services/notification_service.dart';
+
 const Color notificationNavy = Color(0xFF153354);
 const Color notificationBlue = Color(0xFF4F8BFF);
 
+/// Model tampilan satu kartu notifikasi.
 class NotificationItem {
   final IconData icon;
   final Color color;
@@ -31,102 +37,73 @@ class NotificationPage extends StatefulWidget {
 }
 
 class _NotificationPageState extends State<NotificationPage> {
-  static const String _readStorageKey =
-      'finmate_notifications_all_read';
+  final _service = NotificationService();
+  StreamSubscription<List<NotificationModel>>? _sub;
 
-  bool _allRead = false;
+  List<NotificationModel> _items = [];
+  DateTime? _lastReadAt; // semua notifikasi sebelum waktu ini dianggap dibaca
   bool _isLoading = true;
 
-  final List<NotificationItem> todayNotifications = [
-    const NotificationItem(
-      icon: Icons.account_balance_wallet,
-      color: Colors.green,
-      title: 'Pemasukan Berhasil',
-      description: 'Kamu menerima pemasukan sebesar Rp150.000.',
-      time: '08:30',
-      unread: true,
-    ),
-    const NotificationItem(
-      icon: Icons.warning_amber_rounded,
-      color: Colors.orange,
-      title: 'Peringatan Anggaran',
-      description:
-      'Pengeluaran kategori Makan sudah mencapai 85% dari anggaran.',
-      time: '09:15',
-      unread: true,
-    ),
+  static const _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
   ];
 
-  final List<NotificationItem> yesterdayNotifications = [
-    const NotificationItem(
-      icon: Icons.flag_outlined,
-      color: notificationBlue,
-      title: 'Progress Target Tabungan',
-      description:
-      'Target Laptop ROG kamu sudah mencapai 50%. Terus semangat!',
-      time: '14:20',
-      unread: false,
-    ),
-    const NotificationItem(
-      icon: Icons.receipt_long,
-      color: Colors.purple,
-      title: 'Transaksi Tercatat',
-      description:
-      'Transaksi pengeluaran sebesar Rp20.000 berhasil dicatat.',
-      time: '11:00',
-      unread: false,
-    ),
-  ];
-
-  final List<NotificationItem> olderNotifications = [
-    const NotificationItem(
-      icon: Icons.savings_outlined,
-      color: Colors.teal,
-      title: 'Pengingat Menabung',
-      description:
-      'Jangan lupa sisihkan uang untuk mencapai target tabunganmu.',
-      time: 'Kemarin',
-      unread: false,
-    ),
-  ];
+  String get _readKey => 'finmate_notif_last_read_${AuthService().uid}';
 
   @override
   void initState() {
     super.initState();
-    _loadReadStatus();
+    _loadLastRead();
+    _sub = _service.watchNotifications().listen(
+      (data) {
+        if (!mounted) return;
+        setState(() {
+          _items = data;
+          _isLoading = false;
+        });
+      },
+      onError: (Object e) {
+        debugPrint('Gagal memuat notifikasi: $e');
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+      },
+    );
   }
 
-  Future<void> _loadReadStatus() async {
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadLastRead() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedStatus = prefs.getBool(_readStorageKey) ?? false;
-
+      final millis = prefs.getInt(_readKey);
       if (!mounted) return;
-
       setState(() {
-        _allRead = savedStatus;
-        _isLoading = false;
+        _lastReadAt =
+            millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
       });
     } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _isLoading = false;
-      });
+      debugPrint('Gagal membaca status notifikasi: $e');
     }
   }
 
+  bool _isUnread(NotificationModel n) =>
+      _lastReadAt == null || n.date.isAfter(_lastReadAt!);
+
+  bool get _allRead => !_items.any(_isUnread);
+
   Future<void> _markAllAsRead() async {
+    final now = DateTime.now();
     try {
       final prefs = await SharedPreferences.getInstance();
-
-      await prefs.setBool(_readStorageKey, true);
+      await prefs.setInt(_readKey, now.millisecondsSinceEpoch);
 
       if (!mounted) return;
-
-      setState(() {
-        _allRead = true;
-      });
+      setState(() => _lastReadAt = now);
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -136,17 +113,68 @@ class _NotificationPageState extends State<NotificationPage> {
       );
     } catch (e) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Status notifikasi gagal disimpan.'),
-        ),
+        const SnackBar(content: Text('Status notifikasi gagal disimpan.')),
       );
     }
   }
 
+  int _daysAgo(DateTime d) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return today.difference(DateTime(d.year, d.month, d.day)).inDays;
+  }
+
+  String _timeLabel(DateTime d) {
+    if (_daysAgo(d) <= 1) {
+      return '${d.hour.toString().padLeft(2, '0')}:'
+          '${d.minute.toString().padLeft(2, '0')}';
+    }
+    return '${d.day} ${_months[d.month - 1]} ${d.year}';
+  }
+
+  NotificationItem _toItem(NotificationModel n) {
+    IconData icon;
+    Color color;
+    switch (n.type) {
+      case NotificationType.budget:
+        icon = Icons.warning_amber_rounded;
+        color = Colors.orange;
+        break;
+      case NotificationType.goal:
+        icon = Icons.flag_outlined;
+        color = notificationBlue;
+        break;
+      default:
+        icon = Icons.notifications_none;
+        color = Colors.grey;
+    }
+
+    return NotificationItem(
+      icon: icon,
+      color: color,
+      title: n.title,
+      description: n.message,
+      time: _timeLabel(n.date),
+      unread: _isUnread(n),
+    );
+  }
+
+  List<Widget> _section(String title, List<NotificationModel> list) {
+    if (list.isEmpty) return const [];
+    return [
+      _buildDateTitle(title),
+      ...list.map((n) => _buildNotification(_toItem(n))),
+      const SizedBox(height: 20),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final today = _items.where((n) => _daysAgo(n.date) <= 0).toList();
+    final yesterday = _items.where((n) => _daysAgo(n.date) == 1).toList();
+    final older = _items.where((n) => _daysAgo(n.date) >= 2).toList();
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
       body: SafeArea(
@@ -159,33 +187,52 @@ class _NotificationPageState extends State<NotificationPage> {
                 Expanded(
                   child: _isLoading
                       ? const Center(
-                    child: CircularProgressIndicator(
-                      color: notificationBlue,
-                    ),
-                  )
-                      : ListView(
-                    padding: const EdgeInsets.all(20),
-                    children: [
-                      _buildDateTitle('Hari Ini'),
-                      ...todayNotifications.map(_buildNotification),
-                      const SizedBox(height: 20),
-
-                      _buildDateTitle('Kemarin'),
-                      ...yesterdayNotifications.map(
-                        _buildNotification,
-                      ),
-                      const SizedBox(height: 20),
-
-                      _buildDateTitle('Sebelumnya'),
-                      ...olderNotifications.map(
-                        _buildNotification,
-                      ),
-                    ],
-                  ),
+                          child: CircularProgressIndicator(
+                            color: notificationBlue,
+                          ),
+                        )
+                      : _items.isEmpty
+                          ? _buildEmptyState()
+                          : ListView(
+                              padding: const EdgeInsets.all(20),
+                              children: [
+                                ..._section('Hari Ini', today),
+                                ..._section('Kemarin', yesterday),
+                                ..._section('Sebelumnya', older),
+                              ],
+                            ),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.notifications_none, size: 56, color: Colors.grey),
+            SizedBox(height: 12),
+            Text(
+              'Belum ada notifikasi',
+              style: TextStyle(
+                color: notificationNavy,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 6),
+            Text(
+              'Peringatan anggaran dan progres target tabunganmu akan muncul di sini.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey, fontSize: 12),
+            ),
+          ],
         ),
       ),
     );
@@ -248,7 +295,7 @@ class _NotificationPageState extends State<NotificationPage> {
   }
 
   Widget _buildNotification(NotificationItem notification) {
-    final bool unread = notification.unread && !_allRead;
+    final bool unread = notification.unread;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),

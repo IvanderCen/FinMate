@@ -1,7 +1,12 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
 import '../models/category_model.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
 import 'auth_service.dart';
+import 'notification_service.dart';
 
 /// Ringkasan angka untuk kartu saldo di Beranda.
 class TransactionSummary {
@@ -17,16 +22,35 @@ class TransactionSummary {
 }
 
 class TransactionService {
-  TransactionService({TransactionRepository? repo, AuthService? auth})
-      : _repo = repo ?? TransactionRepository(),
-        _auth = auth ?? AuthService();
+  TransactionService({
+    TransactionRepository? repo,
+    AuthService? auth,
+    NotificationService? notifications,
+  })  : _repo = repo ?? TransactionRepository(),
+        _auth = auth ?? AuthService(),
+        _notifications = notifications ?? NotificationService();
 
   final TransactionRepository _repo;
   final AuthService _auth;
+  final NotificationService _notifications;
 
   /// Batas tunggu penulisan. Saat offline, Firestore menyimpan ke cache lokal
   /// dan baru dikonfirmasi server ketika online, jadi jangan menunggu selamanya.
   static const _writeTimeout = Duration(seconds: 8);
+
+  static String _rupiah(int value) {
+    final digits = value.abs().toString().replaceAllMapped(
+          RegExp(r'\B(?=(\d{3})+(?!\d))'),
+          (match) => '.',
+        );
+    return 'Rp $digits';
+  }
+
+  /// Saldo saat ini = total pemasukan - total pengeluaran.
+  Future<int> currentBalance() async {
+    final list = await _repo.getActive(_auth.uid);
+    return summarize(list).balance;
+  }
 
   // GET
   Stream<List<TransactionModel>> watchTransactions() =>
@@ -48,6 +72,20 @@ class TransactionService {
       throw const AppException('Nama transaksi belum diisi.');
     }
 
+    // Saldo tidak boleh menjadi negatif: tolak pengeluaran yang melebihi saldo.
+    if (type == TransactionType.expense) {
+      final balance = await currentBalance();
+      if (amount > balance) {
+        throw AppException(
+          balance <= 0
+              ? 'Saldo kamu Rp 0, jadi pengeluaran belum bisa dicatat. '
+                  'Tambahkan pemasukan dulu.'
+              : 'Saldo tidak cukup. Sisa saldo ${_rupiah(balance)}, '
+                  'pengeluaran ${_rupiah(amount)}.',
+        );
+      }
+    }
+
     final trimmedNote = note?.trim();
     final tx = TransactionModel(
       id: '', // diisi Firestore
@@ -63,11 +101,39 @@ class TransactionService {
     );
 
     await _repo.add(tx).timeout(_writeTimeout, onTimeout: () {});
+
+    // Cek pemakaian budget di latar belakang; kegagalannya tidak boleh
+    // menggagalkan penyimpanan transaksi.
+    if (type == TransactionType.expense) {
+      unawaited(
+        _notifications
+            .checkBudgetAfterExpense(
+              categoryId: category.id,
+              categoryName: category.name,
+              when: time,
+            )
+            .catchError((Object e) {
+          debugPrint('Gagal membuat notifikasi budget: $e');
+        }),
+      );
+    }
   }
 
   // HAPUS
-  Future<void> deleteTransaction(String id) {
-    return _repo.softDelete(id).timeout(_writeTimeout, onTimeout: () {});
+  Future<void> deleteTransaction(TransactionModel t) async {
+    // Menghapus pemasukan sama dengan mengurangi saldo. Tolak bila itu
+    // membuat saldo negatif (pengeluaran sudah memakai uang tersebut).
+    if (t.isIncome) {
+      final balance = await currentBalance();
+      if (balance - t.amount < 0) {
+        throw AppException(
+          'Pemasukan ini tidak bisa dihapus karena saldo akan menjadi '
+          'negatif (saldo ${_rupiah(balance)}, pemasukan ${_rupiah(t.amount)}). '
+          'Hapus pengeluaran terkait terlebih dahulu.',
+        );
+      }
+    }
+    await _repo.softDelete(t.id).timeout(_writeTimeout, onTimeout: () {});
   }
 
   /// Menghitung saldo dan total bulan ini dari daftar transaksi.

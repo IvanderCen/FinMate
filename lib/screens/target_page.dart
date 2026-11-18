@@ -1,8 +1,12 @@
-import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/saving_goal.dart';
+import '../services/auth_service.dart';
+import '../services/saving_goal_service.dart';
 
 const Color targetNavy = Color(0xFF153354);
 const Color targetBlue = Color(0xFF4F8BFF);
@@ -22,69 +26,6 @@ TextStyle _poppins({
   );
 }
 
-class SavingTarget {
-  String name;
-  double saved;
-  double goal;
-  DateTime deadline;
-  DateTime? completedAt;
-  IconData icon;
-
-  SavingTarget({
-    required this.name,
-    required this.saved,
-    required this.goal,
-    required this.deadline,
-    required this.icon,
-    this.completedAt,
-  });
-
-  double get progress {
-    if (goal <= 0) return 0;
-    return (saved / goal).clamp(0.0, 1.0);
-  }
-
-  bool get isCompleted => goal > 0 && saved >= goal;
-
-  Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'saved': saved,
-      'goal': goal,
-      'deadline': deadline.toIso8601String(),
-      'completedAt': completedAt?.toIso8601String(),
-      'iconCodePoint': icon.codePoint,
-      'iconFontFamily': icon.fontFamily,
-      'iconFontPackage': icon.fontPackage,
-      'iconMatchTextDirection': icon.matchTextDirection,
-    };
-  }
-
-  static IconData _iconFromCodePoint(int? codePoint) {
-    if (codePoint == Icons.laptop_mac.codePoint) return Icons.laptop_mac;
-    if (codePoint == Icons.flight_takeoff.codePoint) {
-      return Icons.flight_takeoff;
-    }
-    if (codePoint == Icons.savings_outlined.codePoint) {
-      return Icons.savings_outlined;
-    }
-    return Icons.flag_outlined;
-  }
-
-  factory SavingTarget.fromJson(Map<String, dynamic> json) {
-    return SavingTarget(
-      name: json['name'] as String,
-      saved: (json['saved'] as num).toDouble(),
-      goal: (json['goal'] as num).toDouble(),
-      deadline: DateTime.parse(json['deadline'] as String),
-      completedAt: json['completedAt'] == null
-          ? null
-          : DateTime.tryParse(json['completedAt'] as String),
-      icon: _iconFromCodePoint(json['iconCodePoint'] as int?),
-    );
-  }
-}
-
 class TargetPage extends StatefulWidget {
   const TargetPage({super.key});
 
@@ -93,83 +34,38 @@ class TargetPage extends StatefulWidget {
 }
 
 class _TargetPageState extends State<TargetPage> {
-  late List<SavingTarget> targets;
+  final _service = SavingGoalService();
+  StreamSubscription<List<SavingGoal>>? _sub;
 
-  static const String _targetsStorageKey = 'finmate_saving_targets';
+  List<SavingGoal> targets = [];
+  bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    targets = _defaultTargets();
-    _loadTargets();
+    _sub = _service.watchGoals().listen(
+      (data) {
+        if (!mounted) return;
+        setState(() {
+          targets = data;
+          _loading = false;
+        });
+      },
+      onError: (Object e) {
+        debugPrint('Gagal memuat target: $e');
+        if (!mounted) return;
+        setState(() => _loading = false);
+      },
+    );
   }
 
-  List<SavingTarget> _defaultTargets() {
-    return [
-      SavingTarget(
-        name: 'Laptop ROG',
-        saved: 5000000,
-        goal: 10000000,
-        deadline: DateTime(2026, 12, 25),
-        icon: Icons.laptop_mac,
-      ),
-      SavingTarget(
-        name: 'Liburan',
-        saved: 750000,
-        goal: 3000000,
-        deadline: DateTime(2027, 3, 20),
-        icon: Icons.flight_takeoff,
-      ),
-      SavingTarget(
-        name: 'Dana Darurat',
-        saved: 1500000,
-        goal: 5000000,
-        deadline: DateTime(2027, 6, 30),
-        icon: Icons.savings_outlined,
-      ),
-    ];
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
   }
 
-  Future<void> _loadTargets() async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      final savedData = preferences.getString(_targetsStorageKey);
-      if (savedData == null) return;
-
-      final decodedData = jsonDecode(savedData) as List<dynamic>;
-      final loadedTargets = decodedData
-          .map((item) => SavingTarget.fromJson(
-                Map<String, dynamic>.from(item as Map),
-              ))
-          .toList();
-
-      if (!mounted) return;
-      setState(() => targets = loadedTargets);
-    } catch (error) {
-      debugPrint('Gagal memuat target: $error');
-    }
-  }
-
-  Future<void> _saveTargets() async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      final encodedData = jsonEncode(
-        targets.map((target) => target.toJson()).toList(),
-      );
-      await preferences.setString(_targetsStorageKey, encodedData);
-    } catch (error) {
-      debugPrint('Gagal menyimpan target: $error');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Data target belum berhasil disimpan.'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
-  String formatRupiah(double value) {
+  String formatRupiah(num value) {
     final result = value.toInt().toString().replaceAllMapped(
           RegExp(r'\B(?=(\d{3})+(?!\d))'),
           (match) => '.',
@@ -186,220 +82,37 @@ class _TargetPageState extends State<TargetPage> {
         '${months[date.month - 1]} ${date.year}';
   }
 
-  // ---------- FORM TAMBAH / EDIT (satu dialog untuk keduanya) ----------
-
-  void showTargetForm({int? index}) {
-    final existing = index == null ? null : targets[index];
+  Future<void> showTargetForm({SavingGoal? existing}) async {
     final isEdit = existing != null;
 
-    final nameController = TextEditingController(text: existing?.name ?? '');
-    final goalController = TextEditingController(
-      text: existing == null ? '' : existing.goal.toInt().toString(),
-    );
-    final savedController = TextEditingController(
-      text: existing == null ? '0' : existing.saved.toInt().toString(),
-    );
-
-    DateTime selectedDate =
-        existing?.deadline ?? DateTime.now().add(const Duration(days: 90));
-
-    InputDecoration deco(String label, IconData icon, {String? hint}) {
-      return InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      );
-    }
-
-    showDialog(
+    final success = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              title: Text(
-                isEdit ? 'Edit Target Tabungan' : 'Tambah Target Tabungan',
-                style: _poppins(size: 17, weight: FontWeight.w700),
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      decoration: deco(
-                        'Nama Target',
-                        Icons.flag_outlined,
-                        hint: 'Contoh: Beli Laptop',
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: goalController,
-                      keyboardType: TextInputType.number,
-                      decoration: deco(
-                        'Nominal Target (Rp)',
-                        Icons.payments_outlined,
-                        hint: 'Contoh: 10000000',
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: savedController,
-                      keyboardType: TextInputType.number,
-                      decoration: deco(
-                        'Tabungan Terkumpul (Rp)',
-                        Icons.savings_outlined,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: targetBackground,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Tanggal Target',
-                            style: _poppins(weight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _formatDate(selectedDate),
-                            style: _poppins(),
-                          ),
-                          TextButton.icon(
-                            onPressed: () async {
-                              final date = await showDatePicker(
-                                context: context,
-                                initialDate: selectedDate,
-                                firstDate: DateTime(2020),
-                                lastDate: DateTime(2035),
-                              );
-                              if (date != null) {
-                                setDialogState(() => selectedDate = date);
-                              }
-                            },
-                            icon: const Icon(Icons.calendar_month),
-                            label: Text(
-                              isEdit ? 'Ubah Tanggal' : 'Pilih Tanggal',
-                              style: _poppins(color: targetBlue),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text('Batal', style: _poppins(color: Colors.grey)),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: targetBlue,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () async {
-                    final name = nameController.text.trim();
-                    final goal = double.tryParse(goalController.text);
-                    final saved = double.tryParse(savedController.text);
+      barrierDismissible: false,
+      builder: (_) => _TargetFormDialog(service: _service, existing: existing),
+    );
 
-                    if (name.isEmpty ||
-                        goal == null ||
-                        goal <= 0 ||
-                        saved == null ||
-                        saved < 0 ||
-                        saved > goal) {
-                      ScaffoldMessenger.of(this.context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Periksa nama dan nominal tabungan. '
-                            'Nominal terkumpul tidak boleh melebihi target.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-
-                    final done = saved >= goal;
-
-                    setState(() {
-                      if (existing == null) {
-                        targets.add(
-                          SavingTarget(
-                            name: name,
-                            saved: saved,
-                            goal: goal,
-                            deadline: selectedDate,
-                            icon: Icons.flag_outlined,
-                            completedAt: done ? DateTime.now() : null,
-                          ),
-                        );
-                      } else {
-                        existing.name = name;
-                        existing.goal = goal;
-                        existing.saved = saved;
-                        existing.deadline = selectedDate;
-                        if (done) {
-                          existing.completedAt ??= DateTime.now();
-                        } else {
-                          existing.completedAt = null;
-                        }
-                      }
-                    });
-
-                    await _saveTargets();
-
-                    if (!mounted || !dialogContext.mounted) return;
-                    Navigator.pop(dialogContext);
-
-                    ScaffoldMessenger.of(this.context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          isEdit
-                              ? 'Target berhasil diperbarui!'
-                              : 'Target tabungan berhasil ditambahkan!',
-                        ),
-                        backgroundColor: Colors.green,
-                      ),
-                    );
-                  },
-                  child: Text(
-                    isEdit ? 'Simpan Perubahan' : 'Simpan',
-                    style: _poppins(color: Colors.white),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    ).then((_) {
-      nameController.dispose();
-      goalController.dispose();
-      savedController.dispose();
-    });
+    if (success != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isEdit
+              ? 'Target berhasil diperbarui!'
+              : 'Target tabungan berhasil ditambahkan!',
+        ),
+        backgroundColor: Colors.green,
+      ),
+    );
   }
 
-  void deleteTarget(int index) {
-    final targetName = targets[index].name;
 
+  void deleteTarget(SavingGoal target) {
     showDialog(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           title: Text('Hapus Target?', style: _poppins(size: 17, weight: FontWeight.w700)),
           content: Text(
-            'Apakah kamu yakin ingin menghapus target "$targetName"?',
+            'Apakah kamu yakin ingin menghapus target "${target.title}"?',
             style: _poppins(),
           ),
           actions: [
@@ -409,10 +122,17 @@ class _TargetPageState extends State<TargetPage> {
             ),
             TextButton(
               onPressed: () async {
-                setState(() => targets.removeAt(index));
-                await _saveTargets();
-                if (!mounted || !dialogContext.mounted) return;
-                Navigator.pop(dialogContext);
+                try {
+                  await _service.deleteGoal(target.id);
+                  if (!dialogContext.mounted) return;
+                  Navigator.pop(dialogContext);
+                } catch (e) {
+                  debugPrint('Gagal menghapus target: $e');
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(this.context).showSnackBar(
+                    const SnackBar(content: Text('Gagal menghapus target.')),
+                  );
+                }
               },
               child: Text('Hapus', style: _poppins(color: Colors.red)),
             ),
@@ -422,9 +142,12 @@ class _TargetPageState extends State<TargetPage> {
     );
   }
 
-  void showTargetDetail(SavingTarget target) {
-    final remaining = (target.goal - target.saved).clamp(0.0, target.goal);
-    final daysLeft = target.deadline.difference(DateTime.now()).inDays;
+  void showTargetDetail(SavingGoal target) {
+    final remaining = (target.targetAmount - target.currentAmount)
+        .clamp(0, target.targetAmount)
+        .toInt();
+    final deadline = target.deadline;
+    final daysLeft = deadline?.difference(DateTime.now()).inDays;
 
     showModalBottomSheet(
       context: context,
@@ -452,21 +175,26 @@ class _TargetPageState extends State<TargetPage> {
               ),
               const SizedBox(height: 24),
               Text(
-                target.name,
+                target.title,
                 style: _poppins(size: 22, weight: FontWeight.w700),
               ),
               const SizedBox(height: 20),
-              _detailRow('Target Tabungan', formatRupiah(target.goal)),
-              _detailRow('Sudah Terkumpul', formatRupiah(target.saved)),
+              _detailRow('Target Tabungan', formatRupiah(target.targetAmount)),
+              _detailRow('Sudah Terkumpul', formatRupiah(target.currentAmount)),
               _detailRow('Sisa Tabungan', formatRupiah(remaining)),
               _detailRow(
                 'Progress',
                 '${(target.progress * 100).toStringAsFixed(0)}%',
               ),
-              _detailRow('Batas Waktu', _formatDate(target.deadline)),
+              _detailRow(
+                'Batas Waktu',
+                deadline == null ? '-' : _formatDate(deadline),
+              ),
               _detailRow(
                 'Sisa Waktu',
-                daysLeft < 0 ? 'Lewat tenggat' : '$daysLeft hari',
+                daysLeft == null
+                    ? '-'
+                    : (daysLeft < 0 ? 'Lewat tenggat' : '$daysLeft hari'),
               ),
               const SizedBox(height: 20),
               Row(
@@ -479,7 +207,7 @@ class _TargetPageState extends State<TargetPage> {
                       ),
                       onPressed: () {
                         Navigator.pop(sheetContext);
-                        showTargetForm(index: targets.indexOf(target));
+                        showTargetForm(existing: target);
                       },
                       child: Text('Edit', style: _poppins(color: Colors.white)),
                     ),
@@ -493,7 +221,7 @@ class _TargetPageState extends State<TargetPage> {
                       ),
                       onPressed: () {
                         Navigator.pop(sheetContext);
-                        deleteTarget(targets.indexOf(target));
+                        deleteTarget(target);
                       },
                       child: Text('Hapus', style: _poppins(color: Colors.white)),
                     ),
@@ -524,8 +252,8 @@ class _TargetPageState extends State<TargetPage> {
 
   @override
   Widget build(BuildContext context) {
-    final totalGoal = targets.fold<double>(0, (s, t) => s + t.goal);
-    final totalSaved = targets.fold<double>(0, (s, t) => s + t.saved);
+    final totalGoal = targets.fold<int>(0, (s, t) => s + t.targetAmount);
+    final totalSaved = targets.fold<int>(0, (s, t) => s + t.currentAmount);
 
     final activeTargets = targets.where((t) => !t.isCompleted).toList();
     final doneTargets = targets.where((t) => t.isCompleted).toList();
@@ -550,7 +278,12 @@ class _TargetPageState extends State<TargetPage> {
                         trailing: _buildNewTargetButton(),
                       ),
                       const SizedBox(height: 12),
-                      if (targets.isEmpty)
+                      if (_loading)
+                        const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (targets.isEmpty)
                         _buildEmptyState()
                       else if (activeTargets.isEmpty)
                         Padding(
@@ -636,7 +369,7 @@ class _TargetPageState extends State<TargetPage> {
   }
 
 
-  Widget _buildSummaryCard(double totalGoal, double totalSaved) {
+  Widget _buildSummaryCard(int totalGoal, int totalSaved) {
     final progress =
         totalGoal > 0 ? (totalSaved / totalGoal).clamp(0.0, 1.0) : 0.0;
 
@@ -716,12 +449,17 @@ class _TargetPageState extends State<TargetPage> {
   }
 
 
-  Widget _buildTargetCard(SavingTarget target) {
+  Widget _buildTargetCard(SavingGoal target) {
     final completed = target.isCompleted;
 
+    final deadline = target.deadline;
+    final completedAt = target.completedAt;
+
     final footer = completed
-        ? 'Selesai : ${_formatDate(target.completedAt ?? target.deadline)}'
-        : 'Batas waktu : ${_formatDate(target.deadline)}';
+        ? 'Selesai : ${completedAt == null ? '-' : _formatDate(completedAt)}'
+        : (deadline == null
+            ? 'Tanpa batas waktu'
+            : 'Batas waktu : ${_formatDate(deadline)}');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -747,7 +485,7 @@ class _TargetPageState extends State<TargetPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  target.name,
+                  target.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _poppins(
@@ -786,7 +524,7 @@ class _TargetPageState extends State<TargetPage> {
               children: [
                 Expanded(
                   child: Text(
-                    '${formatRupiah(target.saved)} / ${formatRupiah(target.goal)}',
+                    '${formatRupiah(target.currentAmount)} / ${formatRupiah(target.targetAmount)}',
                     style: _poppins(size: 12, color: Colors.white),
                   ),
                 ),
@@ -833,6 +571,218 @@ class _TargetPageState extends State<TargetPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+class _TargetFormDialog extends StatefulWidget {
+  const _TargetFormDialog({required this.service, this.existing});
+
+  final SavingGoalService service;
+  final SavingGoal? existing;
+
+  @override
+  State<_TargetFormDialog> createState() => _TargetFormDialogState();
+}
+
+class _TargetFormDialogState extends State<_TargetFormDialog> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _goalController;
+  late final TextEditingController _savedController;
+  late DateTime _selectedDate;
+  bool _saving = false;
+
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existing;
+    _nameController = TextEditingController(text: e?.title ?? '');
+    _goalController =
+        TextEditingController(text: e == null ? '' : e.targetAmount.toString());
+    _savedController = TextEditingController(
+      text: e == null ? '0' : e.currentAmount.toString(),
+    );
+    _selectedDate =
+        e?.deadline ?? DateTime.now().add(const Duration(days: 90));
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _goalController.dispose();
+    _savedController.dispose();
+    super.dispose();
+  }
+
+  InputDecoration _deco(String label, IconData icon, {String? hint}) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: Icon(icon),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+    return '${date.day.toString().padLeft(2, '0')} '
+        '${months[date.month - 1]} ${date.year}';
+  }
+
+  Future<void> _pickDate() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+    );
+    if (date != null && mounted) {
+      setState(() => _selectedDate = date);
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+
+    final name = _nameController.text;
+    final goal = int.tryParse(_goalController.text) ?? 0;
+    final saved = int.tryParse(_savedController.text) ?? 0;
+
+    try {
+      final existing = widget.existing;
+      if (existing == null) {
+        await widget.service.addGoal(
+          title: name,
+          targetAmount: goal,
+          currentAmount: saved,
+          deadline: _selectedDate,
+        );
+      } else {
+        await widget.service.updateGoal(
+          existing,
+          title: name,
+          targetAmount: goal,
+          currentAmount: saved,
+          deadline: _selectedDate,
+        );
+      }
+
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on AppException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _showError(e.message);
+    } catch (e) {
+      debugPrint('Gagal menyimpan target: $e');
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _showError('Data target belum berhasil disimpan.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Colors.white,
+      title: Text(
+        _isEdit ? 'Edit Target Tabungan' : 'Tambah Target Tabungan',
+        style: _poppins(size: 17, weight: FontWeight.w700),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameController,
+              decoration: _deco(
+                'Nama Target',
+                Icons.flag_outlined,
+                hint: 'Contoh: Beli Laptop',
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _goalController,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: _deco(
+                'Nominal Target (Rp)',
+                Icons.payments_outlined,
+                hint: 'Contoh: 10000000',
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _savedController,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: _deco(
+                'Tabungan Terkumpul (Rp)',
+                Icons.savings_outlined,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: targetBackground,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Tanggal Target',
+                      style: _poppins(weight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  Text(_formatDate(_selectedDate), style: _poppins()),
+                  TextButton.icon(
+                    onPressed: _saving ? null : _pickDate,
+                    icon: const Icon(Icons.calendar_month),
+                    label: Text(
+                      _isEdit ? 'Ubah Tanggal' : 'Pilih Tanggal',
+                      style: _poppins(color: targetBlue),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+          child: Text('Batal', style: _poppins(color: Colors.grey)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: targetBlue,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _saving ? null : _submit,
+          child: Text(
+            _saving
+                ? 'Menyimpan...'
+                : (_isEdit ? 'Simpan Perubahan' : 'Simpan'),
+            style: _poppins(color: Colors.white),
+          ),
+        ),
+      ],
     );
   }
 }

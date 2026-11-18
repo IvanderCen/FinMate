@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../services/category_service.dart';
 import '../widgets/bottom_navbar.dart';
+import 'analisis_page.dart';
 import 'home_page.dart';
 import 'riwayat_transaksi.dart';
+import 'target_page.dart';
 import 'tambah_transaksi.dart';
 
 class MainPage extends StatefulWidget {
@@ -26,13 +28,9 @@ class _MainPageState extends State<MainPage> {
   }
 
   void _handleNavigation(int index) {
-    if (index == 0 || index == 1) {
-      setState(() => _selectedIndex = index);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Halaman ini sedang dalam pengembangan.')),
-      );
-    }
+    // Indeks 2 adalah tombol tambah, ditangani terpisah oleh onAddTapped.
+    if (index == 2) return;
+    setState(() => _selectedIndex = index);
   }
 
   void _handleAddTransaction() {
@@ -47,8 +45,14 @@ class _MainPageState extends State<MainPage> {
       body: IndexedStack(
         index: _selectedIndex,
         children: [
-          HomePage(onSeeAllTransactions: () => _handleNavigation(1)),
+          HomePage(
+            onSeeAllTransactions: () => _handleNavigation(1),
+            onSeeAllTargets: () => _handleNavigation(4),
+          ),
           const RiwayatTransaksi(),
+          const SizedBox.shrink(), // slot tombol tambah (indeks 2)
+          const AnalisisPage(),
+          const TargetPage(),
         ],
       ),
       bottomNavigationBar: BottomNavbar(

@@ -57,7 +57,6 @@ class DefaultFirebaseOptions {
     projectId: 'finmate-database',
     storageBucket: 'finmate-database.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCLG0CZzGKpWfphxnMKN1Ip0TuW2lFR0q8',
     appId: '1:204784513035:ios:1c6ad618fbfdda0f5a170e',
@@ -66,7 +65,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'finmate-database.firebasestorage.app',
     iosBundleId: 'com.example.finmate',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyCLG0CZzGKpWfphxnMKN1Ip0TuW2lFR0q8',
     appId: '1:204784513035:ios:1c6ad618fbfdda0f5a170e',

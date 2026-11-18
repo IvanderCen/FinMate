@@ -1,12 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_user.dart';
+import '../models/saving_goal.dart';
 import '../models/transaction_model.dart';
 import '../services/auth_service.dart';
+import '../services/saving_goal_service.dart';
 import '../services/transaction_service.dart';
 import 'notification_page.dart';
 import 'profile_screen.dart';
@@ -31,62 +31,28 @@ TextStyle poppins({
   );
 }
 
-class _HomeSavingTarget {
-  final String name;
-  final double saved;
-  final double goal;
-  final DateTime deadline;
-  final IconData icon;
-
-  _HomeSavingTarget({
-    required this.name,
-    required this.saved,
-    required this.goal,
-    required this.deadline,
-    required this.icon,
-  });
-
-  double get progress =>
-      goal <= 0 ? 0.0 : (saved / goal).clamp(0.0, 1.0).toDouble();
-
-  static IconData _getIcon(int? codePoint) {
-    if (codePoint == Icons.laptop_mac.codePoint) return Icons.laptop_mac;
-    if (codePoint == Icons.flight_takeoff.codePoint) {
-      return Icons.flight_takeoff;
-    }
-    if (codePoint == Icons.savings_outlined.codePoint) {
-      return Icons.savings_outlined;
-    }
-    return Icons.flag_outlined;
-  }
-
-  factory _HomeSavingTarget.fromJson(Map<String, dynamic> json) {
-    return _HomeSavingTarget(
-      name: json['name'] as String? ?? 'Target Tabungan',
-      saved: (json['saved'] as num?)?.toDouble() ?? 0,
-      goal: (json['goal'] as num?)?.toDouble() ?? 0,
-      deadline: DateTime.tryParse(json['deadline'] as String? ?? '') ??
-          DateTime.now(),
-      icon: _getIcon(json['iconCodePoint'] as int?),
-    );
-  }
-}
-
 class HomePage extends StatefulWidget {
   /// Dipanggil saat "Lihat Semuanya" pada Transaksi Terakhir ditekan.
   final VoidCallback? onSeeAllTransactions;
 
-  const HomePage({super.key, this.onSeeAllTransactions});
+  /// Dipanggil saat kartu/tautan Target Tabungan ditekan (pindah ke tab Target).
+  final VoidCallback? onSeeAllTargets;
+
+  const HomePage({
+    super.key,
+    this.onSeeAllTransactions,
+    this.onSeeAllTargets,
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  static const String _targetsStorageKey = 'finmate_saving_targets';
-
   final _authService = AuthService();
   final _transactionService = TransactionService();
+  final _goalService = SavingGoalService();
+  StreamSubscription<List<SavingGoal>>? _goalSub;
   StreamSubscription<List<TransactionModel>>? _txSub;
   StreamSubscription<AppUser?>? _userSub;
 
@@ -95,12 +61,25 @@ class _HomePageState extends State<HomePage> {
 
   bool _hideBalance = false;
   bool _isLoadingTargets = true;
-  List<_HomeSavingTarget> _targets = [];
+  List<SavingGoal> _targets = [];
 
   @override
   void initState() {
     super.initState();
-    _loadSavingTargets();
+    _goalSub = _goalService.watchGoals().listen(
+      (data) {
+        if (!mounted) return;
+        setState(() {
+          _targets = data;
+          _isLoadingTargets = false;
+        });
+      },
+      onError: (Object e) {
+        debugPrint('Gagal memuat target pada Beranda: $e');
+        if (!mounted) return;
+        setState(() => _isLoadingTargets = false);
+      },
+    );
 
     _txSub = _transactionService.watchTransactions().listen(
       (data) {
@@ -120,6 +99,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _goalSub?.cancel();
     _txSub?.cancel();
     _userSub?.cancel();
     super.dispose();
@@ -141,48 +121,6 @@ class _HomePageState extends State<HomePage> {
     if (diff == 1) return 'Kemarin, $time';
     return '${_formatDate(d)}, $time';
   }
-
-  Future<void> _loadSavingTargets() async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      final savedData = preferences.getString(_targetsStorageKey);
-
-      if (savedData == null) {
-        if (!mounted) return;
-        setState(() {
-          _targets = [
-            _HomeSavingTarget(
-              name: 'Laptop ROG',
-              saved: 5000000,
-              goal: 10000000,
-              deadline: DateTime(2026, 12, 25),
-              icon: Icons.laptop_mac,
-            ),
-          ];
-          _isLoadingTargets = false;
-        });
-        return;
-      }
-
-      final decoded = jsonDecode(savedData) as List<dynamic>;
-      final loadedTargets = decoded
-          .map((item) => _HomeSavingTarget.fromJson(
-                Map<String, dynamic>.from(item as Map),
-              ))
-          .toList();
-
-      if (!mounted) return;
-      setState(() {
-        _targets = loadedTargets;
-        _isLoadingTargets = false;
-      });
-    } catch (error) {
-      debugPrint('Gagal memuat target pada Beranda: $error');
-      if (!mounted) return;
-      setState(() => _isLoadingTargets = false);
-    }
-  }
-
 
   String _thousands(num value) {
     return value.round().toString().replaceAllMapped(
@@ -219,10 +157,15 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _openTargets() {
+    final goToTab = widget.onSeeAllTargets;
+    if (goToTab != null) {
+      goToTab();
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const TargetPage()),
-    ).then((_) => _loadSavingTargets());
+    );
   }
 
 
@@ -237,10 +180,7 @@ class _HomePageState extends State<HomePage> {
             child: Column(
               children: [
                 Expanded(
-                  child: RefreshIndicator(
-                    color: primaryBlue,
-                    onRefresh: _loadSavingTargets,
-                    child: ListView(
+                  child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                       children: [
                         _buildHeader(),
@@ -276,7 +216,6 @@ class _HomePageState extends State<HomePage> {
                           ..._transactions.take(3).map(_buildTransaction),
                       ],
                     ),
-                  ),
                 ),
               ],
             ),
@@ -463,34 +402,22 @@ class _HomePageState extends State<HomePage> {
 
 
   Widget _buildBudgetCard() {
-    const double usedBudget = 0.64;
-
+    // Fitur budget belum terhubung ke Firestore, jadi tampil kosong dulu.
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Budget Oktober',
-                  style: poppins(size: 12, weight: FontWeight.w700),
-                ),
-              ),
-              Text(
-                'Terpakai 64% · Sisa ${_thousands(535000)}',
-                style: poppins(size: 10, color: Colors.black54),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _progressBar(usedBudget, height: 10),
-          const SizedBox(height: 8),
           Text(
-            'Makan sudah 85% dari budget. Hati-hati ya!',
-            style: poppins(size: 10.5, color: Colors.black87),
+            'Budget Bulanan',
+            style: poppins(size: 12, weight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Belum ada budget bulan ini.',
+            style: poppins(size: 10.5, color: Colors.black54),
           ),
         ],
       ),
@@ -575,8 +502,24 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    final target = _targets.first;
-    final remainingDays = target.deadline.difference(DateTime.now()).inDays;
+    // Tampilkan target yang belum tercapai lebih dulu.
+    final target = _targets.firstWhere(
+      (g) => !g.isCompleted,
+      orElse: () => _targets.first,
+    );
+    final deadline = target.deadline;
+    final remainingDays = deadline?.difference(DateTime.now()).inDays;
+
+    final String footer;
+    if (target.isCompleted) {
+      footer = 'Target sudah tercapai';
+    } else if (deadline == null) {
+      footer = 'Tanpa batas waktu';
+    } else if (remainingDays! < 0) {
+      footer = 'Batas waktu: ${_formatDate(deadline)}';
+    } else {
+      footer = '$remainingDays hari lagi hingga ${_formatDate(deadline)}';
+    }
 
     return InkWell(
       onTap: _openTargets,
@@ -602,7 +545,7 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    target.name,
+                    target.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: poppins(size: 16, weight: FontWeight.w600),
@@ -626,7 +569,7 @@ class _HomePageState extends State<HomePage> {
             Transform.translate(
               offset: const Offset(0, -6),
               child: Text(
-                '${_formatRupiah(target.saved)} / ${_formatRupiah(target.goal)}',
+                '${_formatRupiah(target.currentAmount)} / ${_formatRupiah(target.targetAmount)}',
                 style: poppins(size: 12),
               ),
             ),
@@ -634,10 +577,7 @@ class _HomePageState extends State<HomePage> {
             _progressBar(target.progress, height: 12),
             const SizedBox(height: 8),
             Text(
-              remainingDays < 0
-                  ? 'Batas waktu: ${_formatDate(target.deadline)}'
-                  : '$remainingDays hari lagi hingga '
-                      '${_formatDate(target.deadline)}',
+              footer,
               style: poppins(size: 9, color: Colors.black87),
             ),
           ],

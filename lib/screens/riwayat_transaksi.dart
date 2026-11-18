@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/transaction_model.dart';
+import '../services/auth_service.dart';
 import '../services/category_service.dart';
 import '../services/transaction_service.dart';
 
@@ -71,7 +72,14 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
   String _categoryName(TransactionModel t) =>
       _categoryNames[t.categoryId] ?? 'Lainnya';
 
-  Future<bool> _confirmDelete(TransactionModel t) async {
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<bool> _confirmAndDelete(TransactionModel t) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -89,21 +97,24 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
         ],
       ),
     );
-    return ok ?? false;
-  }
+    if (ok != true) return false;
 
-  Future<void> _deleteTransaction(TransactionModel t) async {
-    // Hilangkan dulu dari layar agar Dismissible tidak tertinggal di tree.
-    setState(() => _transactions.removeWhere((x) => x.id == t.id));
     try {
-      await _transactionService.deleteTransaction(t.id);
+      await _transactionService.deleteTransaction(t);
+      return true;
+    } on AppException catch (e) {
+      _showSnack(e.message);
+      return false;
     } catch (e) {
       debugPrint('Gagal menghapus transaksi: $e');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menghapus transaksi.')),
-      );
+      _showSnack('Gagal menghapus transaksi.');
+      return false;
     }
+  }
+
+  void _removeLocally(TransactionModel t) {
+    if (!mounted) return;
+    setState(() => _transactions.removeWhere((x) => x.id == t.id));
   }
 
   List<TransactionModel> get filteredTransactions {
@@ -449,8 +460,8 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
     return Dismissible(
       key: ValueKey(transaction.id),
       direction: DismissDirection.endToStart,
-      confirmDismiss: (_) => _confirmDelete(transaction),
-      onDismissed: (_) => _deleteTransaction(transaction),
+      confirmDismiss: (_) => _confirmAndDelete(transaction),
+      onDismissed: (_) => _removeLocally(transaction),
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
@@ -463,8 +474,8 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
       ),
       child: GestureDetector(
         onLongPress: () async {
-          if (await _confirmDelete(transaction)) {
-            _deleteTransaction(transaction);
+          if (await _confirmAndDelete(transaction)) {
+            _removeLocally(transaction);
           }
         },
         child: row,
