@@ -21,6 +21,15 @@ class SavingGoalRepository {
     });
   }
 
+  /// Semua target aktif (sekali ambil), untuk menghitung saldo tersedia.
+  Future<List<SavingGoal>> getActive(String uid) async {
+    final snap = await _col
+        .where('user_id', isEqualTo: uid)
+        .where('delete_at', isNull: true)
+        .get();
+    return snap.docs.map(SavingGoal.fromDoc).toList();
+  }
+
   /// Membuat dokumen baru. ID dibuat lebih dulu di sisi aplikasi supaya
   /// bisa langsung dipakai tanpa menunggu konfirmasi server.
   String newId() => _col.doc().id;
