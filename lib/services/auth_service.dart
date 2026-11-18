@@ -65,7 +65,6 @@ class AuthService {
           id: user.uid,
           name: name.trim(),
           email: email.trim(),
-          onboardingDone: false, // tampilkan halaman sambutan
           createdAt: DateTime.now(),
         ),
       );

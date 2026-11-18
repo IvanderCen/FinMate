@@ -6,7 +6,6 @@ import '../models/category_model.dart';
 import '../models/transaction_model.dart';
 import '../repositories/transaction_repository.dart';
 import 'auth_service.dart';
-import 'balance_service.dart';
 import 'notification_service.dart';
 
 /// Ringkasan angka untuk kartu saldo di Beranda.
@@ -27,16 +26,13 @@ class TransactionService {
     TransactionRepository? repo,
     AuthService? auth,
     NotificationService? notifications,
-    BalanceService? balance,
   })  : _repo = repo ?? TransactionRepository(),
         _auth = auth ?? AuthService(),
-        _notifications = notifications ?? NotificationService(),
-        _balance = balance ?? BalanceService();
+        _notifications = notifications ?? NotificationService();
 
   final TransactionRepository _repo;
   final AuthService _auth;
   final NotificationService _notifications;
-  final BalanceService _balance;
 
   /// Batas tunggu penulisan. Saat offline, Firestore menyimpan ke cache lokal
   /// dan baru dikonfirmasi server ketika online, jadi jangan menunggu selamanya.
@@ -50,8 +46,11 @@ class TransactionService {
     return 'Rp $digits';
   }
 
-  /// Saldo tersisa: saldo awal + pemasukan - pengeluaran - tabungan target.
-  Future<int> currentBalance() => _balance.available();
+  /// Saldo saat ini = total pemasukan - total pengeluaran.
+  Future<int> currentBalance() async {
+    final list = await _repo.getActive(_auth.uid);
+    return summarize(list).balance;
+  }
 
   // GET
   Stream<List<TransactionModel>> watchTransactions() =>
@@ -138,16 +137,9 @@ class TransactionService {
   }
 
   /// Menghitung saldo dan total bulan ini dari daftar transaksi.
-  /// [initialBalance] = saldo awal pengguna, [savedInGoals] = total uang yang
-  /// sudah disisihkan ke target tabungan (mengurangi saldo tersisa, tetapi
-  /// bukan pengeluaran sehingga tidak masuk total pengeluaran bulan ini).
-  static TransactionSummary summarize(
-    List<TransactionModel> list, {
-    int initialBalance = 0,
-    int savedInGoals = 0,
-  }) {
+  static TransactionSummary summarize(List<TransactionModel> list) {
     final now = DateTime.now();
-    var balance = initialBalance - savedInGoals;
+    var balance = 0;
     var monthIncome = 0;
     var monthExpense = 0;
 
