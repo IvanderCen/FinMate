@@ -28,9 +28,9 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'FinMate',
-      // theme: base.copyWith(
-      //   textTheme: GoogleFonts.poppinsTextTheme(base.textTheme),
-      // ),
+      theme: base.copyWith(
+        textTheme: GoogleFonts.poppinsTextTheme(base.textTheme),
+      ),
       home: const AuthGate(),
     );
   }
