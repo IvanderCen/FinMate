@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "204784513035",
+    "project_id": "finmate-database",
+    "storage_bucket": "finmate-database.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:204784513035:android:a35c68a0c87f4ad85a170e",
+        "android_client_info": {
+          "package_name": "com.example.finmate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDT8LZY3s23TqDJl5tgqcmHhxNBbGdlBa0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

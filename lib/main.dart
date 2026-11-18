@@ -1,11 +1,16 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:finmate/bottom_navbar.dart';
-import 'package:finmate/pages/home_page.dart';
-import 'package:finmate/pages/login_page.dart'; // BARU
-import 'package:finmate/transactions/tambah_transaksi.dart';
-import 'package:finmate/transactions/riwayat_transaksi.dart';
+// import 'package:google_fonts/google_fonts.dart';
 
-void main() {
+import 'firebase_options.dart';
+import 'screens/login_page.dart';
+import 'screens/main_page.dart';
+import 'services/auth_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
 }
 
@@ -14,54 +19,45 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp( // BARU: 'const' dihapus
+    final base = ThemeData(useMaterial3: true);
+
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const LoginPage(), // BARU: awalnya MainPage()
-      routes: { // BARU
-        '/home': (context) => const MainPage(),
-      },
+      title: 'FinMate',
+      // theme: base.copyWith(
+      //   textTheme: GoogleFonts.poppinsTextTheme(base.textTheme),
+      // ),
+      home: const AuthGate(),
     );
   }
 }
 
-class MainPage extends StatefulWidget {
-  const MainPage({super.key});
+/// Menentukan halaman awal berdasarkan status login.
+/// Login/logout cukup mengubah status Firebase Auth, perpindahan halaman
+/// terjadi otomatis di sini.
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
 
   @override
-  State<MainPage> createState() => _MainPageState();
+  State<AuthGate> createState() => _AuthGateState();
 }
 
-class _MainPageState extends State<MainPage> {
-  int _selectedIndex = 0;
-
-  final List<Widget> _pages = const [HomePage(), RiwayatTransaksi()];
-
-  void _handleNavigation(int index) {
-    if (index == 0 || index == 1) {
-      setState(() {
-        _selectedIndex = index;
-      });
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Halaman ini sedang dalam pengembangan.')),
-      );
-    }
-  }
-
-  void _handleAddTransaction() {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (context) => const TambahTransaksi()));
-  }
+class _AuthGateState extends State<AuthGate> {
+  final _auth = AuthService();
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: _pages),
-      bottomNavigationBar: BottomNavbar(
-        selectedIndex: _selectedIndex,
-        onItemTapped: _handleNavigation,
-        onAddTapped: _handleAddTransaction,
-      ),
+    return StreamBuilder<User?>(
+      stream: _auth.authState,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasData) return const MainPage();
+        return const LoginPage();
+      },
     );
   }
 }

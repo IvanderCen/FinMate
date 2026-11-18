@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // users/{uid}: hanya pemilik akun
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // kategori: hanya milik user yang login
+    match /kategori/{id} {
+      allow create: if request.auth != null
+                    && request.resource.data.user_id == request.auth.uid;
+      allow read, update, delete: if request.auth != null
+                    && resource.data.user_id == request.auth.uid;
+    }
+
+    // transaksi: hanya milik user yang login, nominal harus > 0
+    match /transaksi/{id} {
+      allow create: if request.auth != null
+                    && request.resource.data.user_id == request.auth.uid
+                    && request.resource.data.amount is int
+                    && request.resource.data.amount > 0;
+      allow read, update, delete: if request.auth != null
+                    && resource.data.user_id == request.auth.uid;
+    }
+  }
+}
