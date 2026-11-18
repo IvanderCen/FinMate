@@ -10,6 +10,7 @@ import 'models/app_user.dart';
 import 'screens/login_page.dart';
 import 'screens/main_page.dart';
 import 'screens/onboarding_page.dart';
+import 'screens/splash_screen.dart';
 import 'services/auth_service.dart';
 
 Future<void> main() async {
@@ -31,7 +32,7 @@ class MyApp extends StatelessWidget {
       theme: base.copyWith(
         textTheme: GoogleFonts.poppinsTextTheme(base.textTheme),
       ),
-      home: const AuthGate(),
+      home: const SplashScreen(next: AuthGate()),
     );
   }
 }
