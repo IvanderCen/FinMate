@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-const Color warnaUtama = Color(0xFF2B2D52);
-const Color warnaJudul = Color(0xFF1E2A4A);
-const Color warnaBorder = Color(0xFF9E7F85);
+const Color warnaUtama = Color(0xFF153354);
+const Color warnaJudul = Color(0xFF153354);
+const Color warnaBorder = Color(0xFF5F6B7A);
+const Color warnaLatar = Color(0xFFF4F7FB);
 
-// kolom input (bisa dipakai untuk email, nama, password)
+TextStyle authStyle({
+  double size = 12,
+  FontWeight weight = FontWeight.w400,
+  Color color = warnaJudul,
+  double? height,
+}) {
+  return GoogleFonts.poppins(
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+  );
+}
+
 class KolomInput extends StatefulWidget {
   final String label;
   final String hint;
@@ -37,39 +52,39 @@ class _KolomInputState extends State<KolomInput> {
       children: [
         Text(
           widget.label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          style: authStyle(size: 12, weight: FontWeight.w500),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         TextField(
           controller: widget.controller,
           keyboardType: widget.tipe,
           obscureText: widget.password && sembunyi,
-          style: const TextStyle(fontSize: 12),
+          style: authStyle(size: 12),
           decoration: InputDecoration(
             hintText: widget.hint,
-            hintStyle: const TextStyle(fontSize: 11, color: Colors.grey),
-            prefixIcon: Icon(widget.ikon, size: 18, color: warnaUtama),
+            hintStyle: authStyle(size: 11.5, color: Colors.grey.shade600),
+            filled: true,
+            fillColor: Colors.white,
+            prefixIcon: Icon(widget.ikon, size: 20, color: warnaUtama),
             suffixIcon: widget.password
                 ? IconButton(
                     icon: Icon(
-                      sembunyi ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      size: 18,
+                      sembunyi
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 20,
                       color: warnaUtama,
                     ),
-                    onPressed: () {
-                      setState(() {
-                        sembunyi = !sembunyi;
-                      });
-                    },
+                    onPressed: () => setState(() => sembunyi = !sembunyi),
                   )
                 : null,
-            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(vertical: 15),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               borderSide: const BorderSide(color: warnaBorder),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               borderSide: const BorderSide(color: warnaUtama, width: 1.5),
             ),
           ),
@@ -95,18 +110,23 @@ class TombolUtama extends StatelessWidget {
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: warnaUtama,
+          elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
-        child: Text(teks, style: const TextStyle(fontSize: 14, color: Colors.white)),
+        child: Text(
+          teks,
+          style: authStyle(size: 14, weight: FontWeight.w500, color: Colors.white),
+        ),
       ),
     );
   }
 }
 
-// AppBar putih dengan tombol kembali (halaman daftar, lupa password, dll)
 AppBar appBarKembali(BuildContext context, String judul) {
   return AppBar(
-    backgroundColor: Colors.white,
+    backgroundColor: warnaLatar,
+    surfaceTintColor: Colors.transparent,
+    scrolledUnderElevation: 0,
     elevation: 0,
     titleSpacing: 0,
     leading: IconButton(
@@ -115,11 +135,7 @@ AppBar appBarKembali(BuildContext context, String judul) {
     ),
     title: Text(
       judul,
-      style: const TextStyle(
-        color: warnaJudul,
-        fontSize: 20,
-        fontWeight: FontWeight.bold,
-      ),
+      style: authStyle(size: 22, weight: FontWeight.w600),
     ),
   );
 }
