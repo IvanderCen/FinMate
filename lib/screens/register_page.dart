@@ -65,7 +65,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   const SizedBox(height: 8),
                   Text(
                     'Buat akun untuk mulai mengelola keuanganmu',
-                    style: gayaAuth(size: 12),
+                    style: authStyle(size: 12),
                   ),
                   const SizedBox(height: 22),
                   KolomInput(
@@ -107,12 +107,12 @@ class _RegisterPageState extends State<RegisterPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('Sudah punya akun? ', style: gayaAuth(size: 11)),
+                      Text('Sudah punya akun? ', style: authStyle(size: 11)),
                       GestureDetector(
                         onTap: () => Navigator.pop(context),
                         child: Text(
                           'Login',
-                          style: gayaAuth(size: 11, weight: FontWeight.w700),
+                          style: authStyle(size: 11, weight: FontWeight.w700),
                         ),
                       ),
                     ],

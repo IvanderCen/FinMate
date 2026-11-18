@@ -64,13 +64,13 @@ class _LoginPageState extends State<LoginPage> {
                   Text(
                     'FinMate',
                     textAlign: TextAlign.center,
-                    style: gayaAuth(size: 28, weight: FontWeight.w700),
+                    style: authStyle(size: 28, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'Masuk untuk melanjutkan',
                     textAlign: TextAlign.center,
-                    style: gayaAuth(size: 12),
+                    style: authStyle(size: 12),
                   ),
                   const SizedBox(height: 28),
                   KolomInput(
@@ -97,7 +97,7 @@ class _LoginPageState extends State<LoginPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('Belum punya akun? ', style: gayaAuth(size: 11)),
+                      Text('Belum punya akun? ', style: authStyle(size: 11)),
                       GestureDetector(
                         onTap: () {
                           Navigator.push(
@@ -109,7 +109,7 @@ class _LoginPageState extends State<LoginPage> {
                         },
                         child: Text(
                           'Daftar',
-                          style: gayaAuth(size: 11, weight: FontWeight.w700),
+                          style: authStyle(size: 11, weight: FontWeight.w700),
                         ),
                       ),
                     ],
@@ -127,7 +127,7 @@ class _LoginPageState extends State<LoginPage> {
                       },
                       child: Text(
                         'Lupa password?',
-                        style: gayaAuth(size: 11, weight: FontWeight.w700),
+                        style: authStyle(size: 11, weight: FontWeight.w700),
                       ),
                     ),
                   ),

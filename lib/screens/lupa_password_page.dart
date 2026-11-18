@@ -89,7 +89,7 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
         const SizedBox(height: 8),
         Text(
           'Masukkan email untuk menerima link reset password',
-          style: gayaAuth(size: 12),
+          style: authStyle(size: 12),
         ),
         const SizedBox(height: 22),
         KolomInput(
@@ -108,12 +108,12 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Sudah ingat password? ', style: gayaAuth(size: 11)),
+            Text('Sudah ingat password? ', style: authStyle(size: 11)),
             GestureDetector(
               onTap: () => Navigator.pop(context),
               child: Text(
                 'Login',
-                style: gayaAuth(size: 11, weight: FontWeight.w700),
+                style: authStyle(size: 11, weight: FontWeight.w700),
               ),
             ),
           ],
@@ -133,7 +133,7 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
         const SizedBox(height: 20),
         Text(
           'Cek email kamu',
-          style: gayaAuth(size: 20, weight: FontWeight.w700),
+          style: authStyle(size: 20, weight: FontWeight.w700),
         ),
         const SizedBox(height: 10),
         Text(
@@ -141,7 +141,7 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
           'mengatur ulang password. Buka link tersebut, lalu masuk '
           'dengan password baru.\n\nTidak ada? Cek folder spam.',
           textAlign: TextAlign.center,
-          style: gayaAuth(size: 12, height: 1.5),
+          style: authStyle(size: 12, height: 1.5),
         ),
         const SizedBox(height: 28),
         TombolUtama(
@@ -155,7 +155,7 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
             _cooldown > 0
                 ? 'Kirim ulang dalam ${_cooldown}s'
                 : 'Kirim ulang link',
-            style: gayaAuth(size: 12, weight: FontWeight.w500),
+            style: authStyle(size: 12, weight: FontWeight.w500),
           ),
         ),
       ],

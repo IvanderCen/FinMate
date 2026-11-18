@@ -43,13 +43,13 @@ class _SplashScreenState extends State<SplashScreen> {
                 const SizedBox(height: 40),
                 Text(
                   'FinMate',
-                  style: gayaAuth(size: 30, weight: FontWeight.w700),
+                  style: authStyle(size: 30, weight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Kelola Keuangan\nRaih Masa Depan',
                   textAlign: TextAlign.center,
-                  style: gayaAuth(size: 13, weight: FontWeight.w500, height: 1.4),
+                  style: authStyle(size: 13, weight: FontWeight.w500, height: 1.4),
                 ),
                 const SizedBox(height: 36),
                 const AppImage(
