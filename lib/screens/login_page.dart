@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:finmate/services/auth_service.dart';
+import 'package:finmate/widgets/app_image.dart';
 import 'package:finmate/widgets/form_widgets.dart';
 import 'register_page.dart';
 import 'lupa_password_page.dart';
@@ -45,79 +46,95 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: warnaLatar,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            children: [
-              const SizedBox(height: 60),
-              // ganti dengan Image.asset('assets/logo.png') kalau sudah ada logonya
-              const Icon(Icons.account_balance_wallet, size: 64, color: warnaUtama),
-              const SizedBox(height: 8),
-              const Text(
-                'FinMate',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: warnaJudul,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text('Masuk untuk melanjutkan', style: TextStyle(fontSize: 12)),
-              const SizedBox(height: 28),
-              KolomInput(
-                label: 'Email',
-                hint: 'Email',
-                ikon: Icons.email,
-                controller: emailController,
-                tipe: TextInputType.emailAddress,
-              ),
-              const SizedBox(height: 14),
-              KolomInput(
-                label: 'Password',
-                hint: 'Password',
-                ikon: Icons.lock,
-                password: true,
-                controller: passwordController,
-              ),
-              const SizedBox(height: 20),
-              TombolUtama(
-                teks: _loading ? 'Memproses...' : 'Login',
-                onPressed: _loading ? () {} : prosesLogin,
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('Belum punya akun? ', style: TextStyle(fontSize: 11)),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const RegisterPage()),
-                      );
-                    },
-                    child: const Text(
-                      'Daftar',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                  const SizedBox(height: 56),
+                  const Center(
+                    child: AppImage(assetPath: AppAssets.logo, size: 72),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'FinMate',
+                    textAlign: TextAlign.center,
+                    style: gayaAuth(size: 28, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Masuk untuk melanjutkan',
+                    textAlign: TextAlign.center,
+                    style: gayaAuth(size: 12),
+                  ),
+                  const SizedBox(height: 28),
+                  KolomInput(
+                    label: 'Email',
+                    hint: 'Email',
+                    ikon: Icons.email,
+                    controller: emailController,
+                    tipe: TextInputType.emailAddress,
+                  ),
+                  const SizedBox(height: 16),
+                  KolomInput(
+                    label: 'Password',
+                    hint: 'Password',
+                    ikon: Icons.lock,
+                    password: true,
+                    controller: passwordController,
+                  ),
+                  const SizedBox(height: 22),
+                  TombolUtama(
+                    teks: _loading ? 'Memproses...' : 'Login',
+                    onPressed: _loading ? () {} : prosesLogin,
+                  ),
+                  const SizedBox(height: 22),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('Belum punya akun? ', style: gayaAuth(size: 11)),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const RegisterPage(),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          'Daftar',
+                          style: gayaAuth(size: 11, weight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LupaPasswordPage(),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        'Lupa password?',
+                        style: gayaAuth(size: 11, weight: FontWeight.w700),
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 24),
                 ],
               ),
-              const SizedBox(height: 14),
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const LupaPasswordPage()),
-                  );
-                },
-                child: const Text(
-                  'Lupa password?',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

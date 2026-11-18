@@ -66,11 +66,17 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: warnaLatar,
       appBar: appBarKembali(context, 'Lupa Password'),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: _sent ? _buildSent() : _buildForm(),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: _sent ? _buildSent() : _buildForm(),
+            ),
+          ),
         ),
       ),
     );
@@ -81,13 +87,11 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 8),
-        const Center(
-          child: Text(
-            'Masukkan email untuk menerima link reset password',
-            style: TextStyle(fontSize: 12),
-          ),
+        Text(
+          'Masukkan email untuk menerima link reset password',
+          style: gayaAuth(size: 12),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 22),
         KolomInput(
           label: 'Email',
           hint: 'Masukkan email anda...',
@@ -95,11 +99,26 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
           controller: emailController,
           tipe: TextInputType.emailAddress,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 26),
         TombolUtama(
           teks: _loading ? 'Mengirim...' : 'Kirim Link',
           onPressed: _loading ? () {} : kirimLink,
         ),
+        const SizedBox(height: 18),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('Sudah ingat password? ', style: gayaAuth(size: 11)),
+            GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: Text(
+                'Login',
+                style: gayaAuth(size: 11, weight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
       ],
     );
   }
@@ -112,13 +131,9 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
         const SizedBox(height: 48),
         const Icon(Icons.mark_email_read_outlined, size: 72, color: warnaUtama),
         const SizedBox(height: 20),
-        const Text(
+        Text(
           'Cek email kamu',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: warnaJudul,
-          ),
+          style: gayaAuth(size: 20, weight: FontWeight.w700),
         ),
         const SizedBox(height: 10),
         Text(
@@ -126,7 +141,7 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
           'mengatur ulang password. Buka link tersebut, lalu masuk '
           'dengan password baru.\n\nTidak ada? Cek folder spam.',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, height: 1.5),
+          style: gayaAuth(size: 12, height: 1.5),
         ),
         const SizedBox(height: 28),
         TombolUtama(
@@ -140,7 +155,7 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
             _cooldown > 0
                 ? 'Kirim ulang dalam ${_cooldown}s'
                 : 'Kirim ulang link',
-            style: const TextStyle(fontSize: 12),
+            style: gayaAuth(size: 12, weight: FontWeight.w500),
           ),
         ),
       ],
