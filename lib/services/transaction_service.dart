@@ -9,7 +9,6 @@ import 'auth_service.dart';
 import 'balance_service.dart';
 import 'notification_service.dart';
 
-/// Ringkasan angka untuk kartu saldo di Beranda.
 class TransactionSummary {
   final int balance; // total pemasukan - total pengeluaran
   final int monthIncome;
@@ -39,7 +38,7 @@ class TransactionService {
   final BalanceService _balance;
 
   /// Batas tunggu penulisan. Saat offline, Firestore menyimpan ke cache lokal
-  /// dan baru dikonfirmasi server ketika online, jadi jangan menunggu selamanya.
+  /// dan baru dikonfirmasi server ketika online,
   static const _writeTimeout = Duration(seconds: 8);
 
   static String _rupiah(int value) {
@@ -65,6 +64,7 @@ class TransactionService {
     required CategoryModel category,
     required DateTime time,
     String? note,
+    TransactionNature? nature,
   }) async {
     if (amount <= 0) {
       throw const AppException('Nominal transaksi harus lebih dari 0.');
@@ -94,7 +94,9 @@ class TransactionService {
       categoryId: category.id,
       name: name.trim(),
       type: type,
-      nature: type == TransactionType.expense ? category.defaultNature : null,
+      nature: type == TransactionType.expense
+          ? (nature ?? category.defaultNature)
+          : null,
       amount: amount,
       note: (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote,
       createdAt: time,
@@ -103,9 +105,82 @@ class TransactionService {
 
     await _repo.add(tx).timeout(_writeTimeout, onTimeout: () {});
 
-    // Cek pemakaian budget di latar belakang; kegagalannya tidak boleh
-    // menggagalkan penyimpanan transaksi.
     if (type == TransactionType.expense) {
+      unawaited(
+        _notifications
+            .checkBudgetAfterExpense(
+              categoryId: category.id,
+              categoryName: category.name,
+              when: time,
+            )
+            .catchError((Object e) {
+          debugPrint('Gagal membuat notifikasi budget: $e');
+        }),
+      );
+    }
+  }
+
+
+  Future<void> updateTransaction(
+    TransactionModel old, {
+    required int amount,
+    required String name,
+    required CategoryModel category,
+    required DateTime time,
+    String? note,
+    TransactionNature? nature,
+  }) async {
+    if (amount <= 0) {
+      throw const AppException('Nominal transaksi harus lebih dari 0.');
+    }
+    if (name.trim().isEmpty) {
+      throw const AppException('Nama transaksi belum diisi.');
+    }
+    final delta = old.isIncome ? amount - old.amount : old.amount - amount;
+    if (delta < 0) {
+      final balance = await currentBalance();
+      if (balance + delta < 0) {
+        throw AppException(
+          old.isIncome
+              ? 'Nominal pemasukan tidak bisa diturunkan ke ${_rupiah(amount)} '
+                  'karena saldo akan menjadi negatif (saldo ${_rupiah(balance)}).'
+              : 'Saldo tidak cukup. Sisa saldo ${_rupiah(balance)}, '
+                  'tambahan pengeluaran ${_rupiah(-delta)}.',
+        );
+      }
+    }
+
+    final trimmedNote = note?.trim();
+    final updated = TransactionModel(
+      id: old.id,
+      userId: old.userId,
+      categoryId: category.id,
+      name: name.trim(),
+      type: old.type,
+      nature: old.isIncome ? null : (nature ?? category.defaultNature),
+      amount: amount,
+      note: (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote,
+      createdAt: time,
+      updatedAt: DateTime.now(),
+      deletedAt: old.deletedAt,
+    );
+
+    final map = updated.toMap();
+    const fields = [
+      'kategori_id',
+      'name',
+      'nature',
+      'amount',
+      'note',
+      'create_at',
+      'update_at',
+    ];
+    await _repo
+        .update(old.id, {for (final k in fields) k: map[k]})
+        .timeout(_writeTimeout, onTimeout: () {});
+
+    if (!old.isIncome &&
+        (amount > old.amount || category.id != old.categoryId)) {
       unawaited(
         _notifications
             .checkBudgetAfterExpense(
@@ -122,8 +197,7 @@ class TransactionService {
 
   // HAPUS
   Future<void> deleteTransaction(TransactionModel t) async {
-    // Menghapus pemasukan sama dengan mengurangi saldo. Tolak bila itu
-    // membuat saldo negatif (pengeluaran sudah memakai uang tersebut).
+
     if (t.isIncome) {
       final balance = await currentBalance();
       if (balance - t.amount < 0) {
@@ -137,10 +211,6 @@ class TransactionService {
     await _repo.softDelete(t.id).timeout(_writeTimeout, onTimeout: () {});
   }
 
-  /// Menghitung saldo dan total bulan ini dari daftar transaksi.
-  /// [initialBalance] = saldo awal pengguna, [savedInGoals] = total uang yang
-  /// sudah disisihkan ke target tabungan (mengurangi saldo tersisa, tetapi
-  /// bukan pengeluaran sehingga tidak masuk total pengeluaran bulan ini).
   static TransactionSummary summarize(
     List<TransactionModel> list, {
     int initialBalance = 0,
