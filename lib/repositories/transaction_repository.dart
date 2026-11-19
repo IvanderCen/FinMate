@@ -2,15 +2,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/transaction_model.dart';
 
-/// Koleksi `transaksi`. Setiap dokumen punya field `user_id`.
 class TransactionRepository {
   TransactionRepository({FirebaseFirestore? firestore})
       : _col = (firestore ?? FirebaseFirestore.instance).collection('transaksi');
 
   final CollectionReference<Map<String, dynamic>> _col;
 
-  /// GET data (real-time). Hanya transaksi milik user yang belum dihapus.
-  /// Pengurutan dilakukan di sisi aplikasi supaya tidak perlu composite index.
   Stream<List<TransactionModel>> watchTransactions(String uid) {
     return _col
         .where('user_id', isEqualTo: uid)
@@ -23,7 +20,6 @@ class TransactionRepository {
     });
   }
 
-  /// Total pengeluaran satu kategori pada bulan tertentu.
   Future<int> sumExpenseInMonth(
     String uid,
     String categoryId,
@@ -46,7 +42,6 @@ class TransactionRepository {
     return total;
   }
 
-  /// Semua transaksi aktif milik user (sekali ambil), untuk menghitung saldo.
   Future<List<TransactionModel>> getActive(String uid) async {
     final snap = await _col
         .where('user_id', isEqualTo: uid)
@@ -58,6 +53,11 @@ class TransactionRepository {
   /// TAMBAH data. ID dokumen dibuat otomatis oleh Firestore.
   Future<void> add(TransactionModel tx) async {
     await _col.add(tx.toMap());
+  }
+
+  /// EDIT data: memperbarui sebagian field dokumen.
+  Future<void> update(String id, Map<String, dynamic> data) {
+    return _col.doc(id).update(data);
   }
 
   /// HAPUS data (soft delete): mengisi `delete_at`, dokumen tetap ada.
