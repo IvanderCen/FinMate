@@ -10,7 +10,9 @@ import '../services/category_service.dart';
 import '../services/transaction_service.dart';
 
 class TambahTransaksi extends StatefulWidget {
-  const TambahTransaksi({super.key});
+  final TransactionModel? existing;
+
+  const TambahTransaksi({super.key, this.existing});
 
   @override
   State<TambahTransaksi> createState() => _TambahTransaksiState();
@@ -34,12 +36,26 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
   bool _saving = false;
 
   String? _selectedCategory; // ID kategori
+  TransactionNature? _nature; // kebutuhan / keinginan (khusus pengeluaran)
   late DateTime _transactionTime;
+
+  bool get _isEdit => widget.existing != null;
 
   @override
   void initState() {
     super.initState();
-    _transactionTime = DateTime.now();
+    final e = widget.existing;
+    if (e == null) {
+      _transactionTime = DateTime.now();
+    } else {
+      _type = e.type;
+      _amountController.text = e.amount.toString();
+      _nameController.text = e.name;
+      _noteController.text = e.note ?? '';
+      _selectedCategory = e.categoryId;
+      _nature = e.nature;
+      _transactionTime = e.createdAt;
+    }
     _categorySub = _categoryService.watchCategories().listen(
       (data) {
         if (!mounted) return;
@@ -96,6 +112,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     setState(() {
       _type = type;
       _selectedCategory = null;
+      _nature = null;
     });
   }
 
@@ -104,7 +121,9 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     final result = await showDialog<int>(
       context: context,
       builder: (dialogContext) {
-        return const _AmountDialog();
+        return _AmountDialog(
+          initial: int.tryParse(_amountController.text) ?? 0,
+        );
       },
     );
 
@@ -166,19 +185,41 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
       _showMessage('Silakan pilih kategori transaksi.');
       return;
     }
+    if (_type == TransactionType.expense && _nature == null) {
+      _showMessage('Pilih jenis pengeluaran: kebutuhan atau keinginan.');
+      return;
+    }
 
     setState(() => _saving = true);
     try {
-      await _transactionService.addTransaction(
-        type: _type,
-        amount: amount,
-        name: _nameController.text,
-        category: category,
-        time: _transactionTime,
-        note: _noteController.text,
-      );
+      final existing = widget.existing;
+      if (existing == null) {
+        await _transactionService.addTransaction(
+          type: _type,
+          amount: amount,
+          name: _nameController.text,
+          category: category,
+          time: _transactionTime,
+          note: _noteController.text,
+          nature: _nature,
+        );
+      } else {
+        await _transactionService.updateTransaction(
+          existing,
+          amount: amount,
+          name: _nameController.text,
+          category: category,
+          time: _transactionTime,
+          note: _noteController.text,
+          nature: _nature,
+        );
+      }
       if (!mounted) return;
-      _showMessage('$_typeLabel berhasil disimpan.');
+      _showMessage(
+        _isEdit
+            ? 'Transaksi berhasil diperbarui.'
+            : '$_typeLabel berhasil disimpan.',
+      );
       Navigator.pop(context);
     } on AppException catch (e) {
       _showMessage(e.message);
@@ -266,7 +307,65 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     );
   }
 
-  // Tombol pilihan Pemasukan dan Pengeluaran
+  // Pilihan Kebutuhan / Keinginan (khusus pengeluaran)
+  Widget _buildNatureSelector() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildField(
+          label: 'Jenis Pengeluaran',
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              children: [
+                _buildNatureChip('Kebutuhan', TransactionNature.need),
+                const SizedBox(width: 10),
+                _buildNatureChip('Keinginan', TransactionNature.want),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.only(left: 18),
+          child: Text(
+            'Terisi otomatis dari kategori, bisa kamu ubah.',
+            style: GoogleFonts.inter(fontSize: 11, color: Colors.grey.shade600),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNatureChip(String label, TransactionNature value) {
+    final isSelected = _nature == value;
+
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _nature = value),
+        child: Container(
+          height: 36,
+          decoration: BoxDecoration(
+            color: isSelected ? selectedBlue : Colors.white,
+            border: Border.all(
+              color: isSelected ? selectedBlue : Colors.grey.shade400,
+            ),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: isSelected ? Colors.white : navy,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTypeButton({
     required String label,
     required TransactionType type,
@@ -275,7 +374,8 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
 
     return Expanded(
       child: GestureDetector(
-        onTap: () => _changeType(type),
+        // Jenis tidak bisa diubah saat mengedit transaksi.
+        onTap: _isEdit ? null : () => _changeType(type),
         child: Container(
           height: 42,
           decoration: BoxDecoration(
@@ -320,7 +420,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                     ),
                     Expanded(
                       child: Text(
-                        'Tambah Transaksi',
+                        _isEdit ? 'Edit Transaksi' : 'Tambah Transaksi',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
                           color: navy,
@@ -404,7 +504,10 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                 label: 'Kategori',
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-                    value: _selectedCategory,
+
+                    value: _categories.any((c) => c.id == _selectedCategory)
+                        ? _selectedCategory
+                        : null,
                     isExpanded: true,
                     hint: Text(
                       'Pilih kategori',
@@ -423,6 +526,11 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                     onChanged: (value) {
                       setState(() {
                         _selectedCategory = value;
+                        if (_type == TransactionType.expense) {
+                          for (final c in _allCategories) {
+                            if (c.id == value) _nature = c.defaultNature;
+                          }
+                        }
                       });
                     },
                   ),
@@ -430,6 +538,12 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
               ),
 
               const SizedBox(height: 22),
+
+              // KEBUTUHAN / KEINGINAN
+              if (_type == TransactionType.expense) ...[
+                _buildNatureSelector(),
+                const SizedBox(height: 22),
+              ],
 
               // WAKTU MANUAL
               GestureDetector(
@@ -478,7 +592,9 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                     elevation: 0,
                   ),
                   child: Text(
-                    _saving ? 'Menyimpan...' : 'Simpan $_typeLabel',
+                    _saving
+                        ? 'Menyimpan...'
+                        : (_isEdit ? 'Simpan Perubahan' : 'Simpan $_typeLabel'),
                     style: GoogleFonts.inter(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -496,7 +612,9 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
 
 // Dialog nominal dengan controller yang dikelola secara terpisah
 class _AmountDialog extends StatefulWidget {
-  const _AmountDialog();
+  const _AmountDialog({this.initial = 0});
+
+  final int initial;
 
   @override
   State<_AmountDialog> createState() => _AmountDialogState();
@@ -510,7 +628,9 @@ class _AmountDialogState extends State<_AmountDialog> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController();
+    _controller = TextEditingController(
+      text: widget.initial > 0 ? widget.initial.toString() : '',
+    );
   }
 
   @override

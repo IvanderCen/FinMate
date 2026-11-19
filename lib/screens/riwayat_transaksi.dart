@@ -7,6 +7,7 @@ import '../models/transaction_model.dart';
 import '../services/auth_service.dart';
 import '../services/category_service.dart';
 import '../services/transaction_service.dart';
+import 'tambah_transaksi.dart';
 
 class RiwayatTransaksi extends StatefulWidget {
   const RiwayatTransaksi({super.key});
@@ -115,6 +116,49 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
   void _removeLocally(TransactionModel t) {
     if (!mounted) return;
     setState(() => _transactions.removeWhere((x) => x.id == t.id));
+  }
+
+  static const _bulanPendek = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+  ];
+
+  String _fullTime(DateTime d) {
+    final hh = d.hour.toString().padLeft(2, '0');
+    final mm = d.minute.toString().padLeft(2, '0');
+    return '${d.day} ${_bulanPendek[d.month - 1]} ${d.year}, $hh:$mm';
+  }
+
+  /// Detail transaksi dengan tombol Edit dan Hapus.
+  Future<void> _showDetail(TransactionModel t) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _TransactionDetailSheet(
+        transaction: t,
+        categoryName: _categoryName(t),
+        icon: categoryIcon(t),
+        iconColor: categoryColor(t),
+        amountText:
+            '${t.isIncome ? '+' : '-'} ${formatAmount(t.amount)}',
+        timeText: _fullTime(t.createdAt),
+      ),
+    );
+
+    if (!mounted || action == null) return;
+
+    if (action == 'edit') {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => TambahTransaksi(existing: t)),
+      );
+    } else if (action == 'delete') {
+      await _confirmAndDelete(t);
+    }
   }
 
   List<TransactionModel> get filteredTransactions {
@@ -276,57 +320,30 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
 
             const SizedBox(height: 18),
 
-            // Pencarian
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 26),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: Colors.grey),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: TextField(
-                        onChanged: (value) {
-                          setState(() {
-                            searchQuery = value;
-                          });
-                        },
-                        decoration: InputDecoration(
-                          hintText: 'Cari transaksi...',
-                          hintStyle: GoogleFonts.inter(
-                            fontSize: 14,
-                            color: navy,
-                          ),
-                          prefixIcon: const Icon(Icons.search, color: navy),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 11,
-                          ),
-                        ),
-                      ),
-                    ),
+              child: Container(
+                height: 44,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: Colors.grey),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: TextField(
+                  onChanged: (value) {
+                    setState(() {
+                      searchQuery = value;
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Cari transaksi...',
+                    hintStyle: GoogleFonts.inter(fontSize: 14, color: navy),
+                    prefixIcon: const Icon(Icons.search, color: navy),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 11),
                   ),
-                  const SizedBox(width: 14),
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: Colors.grey),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: IconButton(
-                      onPressed: () {
-                        // Filter lanjutan dibuat pada tahap berikutnya.
-                      },
-                      icon: const Icon(Icons.filter_alt, color: navy),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
@@ -473,11 +490,8 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
         child: const Icon(Icons.delete_outline, color: Colors.white),
       ),
       child: GestureDetector(
-        onLongPress: () async {
-          if (await _confirmAndDelete(transaction)) {
-            _removeLocally(transaction);
-          }
-        },
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _showDetail(transaction),
         child: row,
       ),
     );
@@ -512,6 +526,168 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
                   : 'Transaksi yang kamu tambahkan akan muncul di sini.',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class _TransactionDetailSheet extends StatelessWidget {
+  const _TransactionDetailSheet({
+    required this.transaction,
+    required this.categoryName,
+    required this.icon,
+    required this.iconColor,
+    required this.amountText,
+    required this.timeText,
+  });
+
+  static const Color navy = Color(0xFF153354);
+
+  final TransactionModel transaction;
+  final String categoryName;
+  final IconData icon;
+  final Color iconColor;
+  final String amountText;
+  final String timeText;
+
+  String get _natureText {
+    switch (transaction.nature) {
+      case TransactionNature.need:
+        return 'Kebutuhan';
+      case TransactionNature.want:
+        return 'Keinginan';
+      case null:
+        return '-';
+    }
+  }
+
+  Widget _row(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[600]),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: navy,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isIncome = transaction.isIncome;
+    final note = transaction.note;
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(26, 12, 26, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: iconColor,
+                  child: Icon(icon, color: navy, size: 24),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    transaction.name,
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: navy,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              amountText,
+              style: GoogleFonts.inter(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: isIncome ? const Color(0xFF087A18) : Colors.red,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Divider(),
+            _row('Jenis', isIncome ? 'Pemasukan' : 'Pengeluaran'),
+            _row('Kategori', categoryName),
+            if (!isIncome) _row('Kebutuhan/Keinginan', _natureText),
+            _row('Waktu', timeText),
+            _row('Catatan', (note == null || note.isEmpty) ? '-' : note),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(context, 'delete'),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text('Hapus'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red,
+                      side: const BorderSide(color: Colors.red),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => Navigator.pop(context, 'edit'),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Edit'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: navy,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
