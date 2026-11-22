@@ -8,6 +8,7 @@ import '../repositories/transaction_repository.dart';
 import 'auth_service.dart';
 import 'balance_service.dart';
 import 'notification_service.dart';
+import 'reminder_service.dart';
 
 class TransactionSummary {
   final int balance; // total pemasukan - total pengeluaran
@@ -51,6 +52,13 @@ class TransactionService {
 
   /// Saldo tersisa: saldo awal + pemasukan - pengeluaran - tabungan target.
   Future<int> currentBalance() => _balance.available();
+
+  /// Pengingat "lupa mencatat" dihitung ulang setelah data transaksi berubah.
+  void _syncReminder() {
+    unawaited(ReminderService().sync().catchError((Object e) {
+      debugPrint('Gagal memperbarui pengingat: $e');
+    }));
+  }
 
   // GET
   Stream<List<TransactionModel>> watchTransactions() =>
@@ -104,6 +112,7 @@ class TransactionService {
     );
 
     await _repo.add(tx).timeout(_writeTimeout, onTimeout: () {});
+    _syncReminder();
 
     if (type == TransactionType.expense) {
       unawaited(
@@ -178,6 +187,7 @@ class TransactionService {
     await _repo
         .update(old.id, {for (final k in fields) k: map[k]})
         .timeout(_writeTimeout, onTimeout: () {});
+    _syncReminder();
 
     if (!old.isIncome &&
         (amount > old.amount || category.id != old.categoryId)) {
@@ -209,6 +219,7 @@ class TransactionService {
       }
     }
     await _repo.softDelete(t.id).timeout(_writeTimeout, onTimeout: () {});
+    _syncReminder();
   }
 
   static TransactionSummary summarize(
