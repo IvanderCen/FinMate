@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class NotificationType {
   static const budget = 'budget';
   static const goal = 'goal';
+  static const reminder = 'reminder';
 }
 
 /// Dokumen: notifikasi/{id}

@@ -19,11 +19,12 @@ class NotificationRepository {
 
   /// Membuat notifikasi hanya bila ID tersebut belum ada, sehingga peringatan
   /// yang sama (misalnya budget 80% bulan ini) tidak muncul berulang.
-  Future<void> createIfAbsent(NotificationModel n) async {
+  /// Mengembalikan true bila notifikasi baru dibuat.
+  Future<bool> createIfAbsent(NotificationModel n) async {
     final ref = _col.doc(n.id);
     final snap = await ref.get();
-    if (!snap.exists) {
-      await ref.set(n.toMap());
-    }
+    if (snap.exists) return false;
+    await ref.set(n.toMap());
+    return true;
   }
 }

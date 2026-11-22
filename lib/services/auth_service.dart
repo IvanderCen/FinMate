@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/app_user.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/user_repository.dart';
+import 'local_notification_service.dart';
 
 /// Error yang pesannya sudah siap ditampilkan ke pengguna.
 class AppException implements Exception {
@@ -89,7 +90,11 @@ class AuthService {
     }
   }
 
-  Future<void> logout() => _auth.signOut();
+  Future<void> logout() async {
+    // Pengingat milik akun ini tidak boleh terus muncul setelah keluar.
+    await LocalNotificationService.instance.cancelAll();
+    await _auth.signOut();
+  }
 
   String _message(FirebaseAuthException e) {
     switch (e.code) {

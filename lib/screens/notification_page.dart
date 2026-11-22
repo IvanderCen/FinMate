@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/notification_model.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
+import 'notification_settings_page.dart';
 
 const Color notificationNavy = Color(0xFF153354);
 const Color notificationBlue = Color(0xFF4F8BFF);
@@ -145,6 +146,10 @@ class _NotificationPageState extends State<NotificationPage> {
         icon = Icons.flag_outlined;
         color = notificationBlue;
         break;
+      case NotificationType.reminder:
+        icon = Icons.edit_note;
+        color = Colors.teal;
+        break;
       default:
         icon = Icons.notifications_none;
         color = Colors.grey;
@@ -228,7 +233,7 @@ class _NotificationPageState extends State<NotificationPage> {
             ),
             SizedBox(height: 6),
             Text(
-              'Peringatan anggaran dan progres target tabunganmu akan muncul di sini.',
+              'Peringatan anggaran, progres target tabungan, dan pengingat mencatat transaksi akan muncul di sini.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey, fontSize: 12),
             ),
@@ -261,6 +266,21 @@ class _NotificationPageState extends State<NotificationPage> {
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Pengaturan notifikasi',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const NotificationSettingsPage(),
+                ),
+              );
+            },
+            icon: const Icon(
+              Icons.settings_outlined,
+              color: notificationNavy,
             ),
           ),
           TextButton(
