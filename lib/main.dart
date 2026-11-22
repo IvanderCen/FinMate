@@ -1,11 +1,21 @@
-import 'package:flutter/material.dart';
-import 'package:finmate/bottom_navbar.dart';
-import 'package:finmate/pages/home_page.dart';
-import 'package:finmate/pages/login_page.dart'; // BARU
-import 'package:finmate/transactions/tambah_transaksi.dart';
-import 'package:finmate/transactions/riwayat_transaksi.dart';
+import 'dart:async';
 
-void main() {
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'firebase_options.dart';
+import 'models/app_user.dart';
+import 'screens/login_page.dart';
+import 'screens/main_page.dart';
+import 'screens/onboarding_page.dart';
+import 'screens/splash_screen.dart';
+import 'services/auth_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
 }
 
@@ -14,54 +24,96 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp( // BARU: 'const' dihapus
+    final base = ThemeData(useMaterial3: true);
+
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const LoginPage(), // BARU: awalnya MainPage()
-      routes: { // BARU
-        '/home': (context) => const MainPage(),
+      title: 'FinMate',
+      theme: base.copyWith(
+        textTheme: GoogleFonts.poppinsTextTheme(base.textTheme),
+      ),
+      home: const SplashScreen(next: AuthGate()),
+    );
+  }
+}
+
+/// Menentukan halaman awal berdasarkan status login.
+/// Login/logout cukup mengubah status Firebase Auth, perpindahan halaman
+/// terjadi otomatis di sini.
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  final _auth = AuthService();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: _auth.authState,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final user = snapshot.data;
+        if (user != null) return _UserGate(key: ValueKey(user.uid));
+        return const LoginPage();
       },
     );
   }
 }
 
-class MainPage extends StatefulWidget {
-  const MainPage({super.key});
+/// Setelah login: pengguna baru (onboarding_done == false) melihat halaman
+/// sambutan dulu, selebihnya langsung ke halaman utama.
+class _UserGate extends StatefulWidget {
+  const _UserGate({super.key});
 
   @override
-  State<MainPage> createState() => _MainPageState();
+  State<_UserGate> createState() => _UserGateState();
 }
 
-class _MainPageState extends State<MainPage> {
-  int _selectedIndex = 0;
+class _UserGateState extends State<_UserGate> {
+  final _auth = AuthService();
+  late final Stream<AppUser?> _userStream = _auth.watchCurrentUser();
+  Timer? _fallbackTimer;
+  bool _waitedTooLong = false;
 
-  final List<Widget> _pages = const [HomePage(), RiwayatTransaksi()];
-
-  void _handleNavigation(int index) {
-    if (index == 0 || index == 1) {
-      setState(() {
-        _selectedIndex = index;
-      });
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Halaman ini sedang dalam pengembangan.')),
-      );
-    }
+  @override
+  void initState() {
+    super.initState();
+    // Dokumen user dibuat sesaat setelah akun terdaftar. Bila tak kunjung
+    // ada (misalnya akun lama tanpa dokumen), jangan tertahan di loading.
+    _fallbackTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _waitedTooLong = true);
+    });
   }
 
-  void _handleAddTransaction() {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (context) => const TambahTransaksi()));
+  @override
+  void dispose() {
+    _fallbackTimer?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: _pages),
-      bottomNavigationBar: BottomNavbar(
-        selectedIndex: _selectedIndex,
-        onItemTapped: _handleNavigation,
-        onAddTapped: _handleAddTransaction,
-      ),
+    return StreamBuilder<AppUser?>(
+      stream: _userStream,
+      builder: (context, snapshot) {
+        final user = snapshot.data;
+        if (user == null) {
+          if (_waitedTooLong || snapshot.hasError) return const MainPage();
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (!user.onboardingDone) return OnboardingPage(userName: user.name);
+        return const MainPage();
+      },
     );
   }
 }
