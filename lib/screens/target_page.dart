@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/saving_goal.dart';
+import '../models/saving_log.dart';
 import '../services/auth_service.dart';
 import '../services/saving_goal_service.dart';
 
@@ -36,6 +37,8 @@ class TargetPage extends StatefulWidget {
 class _TargetPageState extends State<TargetPage> {
   final _service = SavingGoalService();
   StreamSubscription<List<SavingGoal>>? _sub;
+  StreamSubscription<List<SavingLog>>? _logSub;
+  List<SavingLog> _logs = [];
 
   List<SavingGoal> targets = [];
   bool _loading = true;
@@ -43,6 +46,13 @@ class _TargetPageState extends State<TargetPage> {
   @override
   void initState() {
     super.initState();
+    _logSub = _service.watchLogs().listen(
+      (data) {
+        if (!mounted) return;
+        setState(() => _logs = data);
+      },
+      onError: (Object e) => debugPrint('Gagal memuat riwayat tabungan: $e'),
+    );
     _sub = _service.watchGoals().listen(
       (data) {
         if (!mounted) return;
@@ -62,6 +72,7 @@ class _TargetPageState extends State<TargetPage> {
   @override
   void dispose() {
     _sub?.cancel();
+    _logSub?.cancel();
     super.dispose();
   }
 
@@ -82,9 +93,7 @@ class _TargetPageState extends State<TargetPage> {
         '${months[date.month - 1]} ${date.year}';
   }
 
-  // ---------- FORM TAMBAH / EDIT ----------
-  // Dialog dipisah ke widget sendiri (_TargetFormDialog) supaya controller
-  // dibuat & di-dispose oleh State dialog itu sendiri, bukan oleh halaman ini.
+
 
   Future<void> showTargetForm({SavingGoal? existing}) async {
     final isEdit = existing != null;
@@ -135,7 +144,8 @@ class _TargetPageState extends State<TargetPage> {
         return AlertDialog(
           title: Text('Hapus Target?', style: _poppins(size: 17, weight: FontWeight.w700)),
           content: Text(
-            'Apakah kamu yakin ingin menghapus target "${target.title}"?',
+            'Apakah kamu yakin ingin menghapus target "${target.title}"?'
+            '${target.currentAmount > 0 ? '\n\nDana tabungan ${formatRupiah(target.currentAmount)} akan kembali ke saldo.' : ''}',
             style: _poppins(),
           ),
           actions: [
@@ -146,7 +156,7 @@ class _TargetPageState extends State<TargetPage> {
             TextButton(
               onPressed: () async {
                 try {
-                  await _service.deleteGoal(target.id);
+                  await _service.deleteGoal(target);
                   if (!dialogContext.mounted) return;
                   Navigator.pop(dialogContext);
                 } catch (e) {
@@ -172,6 +182,8 @@ class _TargetPageState extends State<TargetPage> {
     final deadline = target.deadline;
     final daysLeft = deadline?.difference(DateTime.now()).inDays;
 
+    final goalLogs = _logs.where((l) => l.goalId == target.id).take(5).toList();
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -180,7 +192,8 @@ class _TargetPageState extends State<TargetPage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
-        return Padding(
+        return SingleChildScrollView(
+          child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -219,6 +232,15 @@ class _TargetPageState extends State<TargetPage> {
                     ? '-'
                     : (daysLeft < 0 ? 'Lewat tenggat' : '$daysLeft hari'),
               ),
+              if (goalLogs.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Riwayat Tabungan',
+                  style: _poppins(size: 13, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                ...goalLogs.map(_logRow),
+              ],
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -254,8 +276,55 @@ class _TargetPageState extends State<TargetPage> {
               const SizedBox(height: 12),
             ],
           ),
+        ),
         );
       },
+    );
+  }
+
+  String _logLabel(SavingLog l) {
+    switch (l.kind) {
+      case SavingLogKind.deposit:
+        return 'Tabungan ditambah';
+      case SavingLogKind.initial:
+        return 'Tabungan awal';
+      case SavingLogKind.adjustment:
+        return l.toGoal ? 'Penyesuaian (tambah)' : 'Penyesuaian (kurang)';
+      case SavingLogKind.release:
+        return 'Target dihapus';
+    }
+  }
+
+  Widget _logRow(SavingLog l) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _logLabel(l),
+                  style: _poppins(size: 12, weight: FontWeight.w500),
+                ),
+                Text(
+                  _formatDate(l.createdAt),
+                  style: _poppins(size: 10, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '${l.toGoal ? '+' : '-'} ${formatRupiah(l.amount.abs())}',
+            style: _poppins(
+              size: 12,
+              weight: FontWeight.w600,
+              color: l.toGoal ? const Color(0xFF087A18) : Colors.red,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -672,8 +741,7 @@ class _TargetFormDialogState extends State<_TargetFormDialog> {
 
   @override
   void dispose() {
-    // Aman: dipanggil framework setelah dialog benar-benar dilepas
-    // dari tree (termasuk setelah animasi tutup selesai).
+
     _nameController.dispose();
     _goalController.dispose();
     _savedController.dispose();

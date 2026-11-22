@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../models/saving_log.dart';
 import '../models/transaction_model.dart';
 import '../services/auth_service.dart';
 import '../services/category_service.dart';
+import '../services/saving_goal_service.dart';
 import '../services/transaction_service.dart';
 import 'tambah_transaksi.dart';
 
@@ -22,6 +24,9 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
 
   final _transactionService = TransactionService();
   final _categoryService = CategoryService();
+  final _goalService = SavingGoalService();
+  StreamSubscription<List<SavingLog>>? _logSub;
+  List<SavingLog> _logs = [];
   StreamSubscription<List<TransactionModel>>? _txSub;
   StreamSubscription? _categorySub;
 
@@ -36,6 +41,13 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
   @override
   void initState() {
     super.initState();
+    _logSub = _goalService.watchLogs().listen(
+      (data) {
+        if (!mounted) return;
+        setState(() => _logs = data);
+      },
+      onError: (Object e) => debugPrint('Gagal memuat riwayat tabungan: $e'),
+    );
     _txSub = _transactionService.watchTransactions().listen(
       (data) {
         if (!mounted) return;
@@ -67,6 +79,7 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
   void dispose() {
     _txSub?.cancel();
     _categorySub?.cancel();
+    _logSub?.cancel();
     super.dispose();
   }
 
@@ -161,26 +174,81 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
     }
   }
 
-  List<TransactionModel> get filteredTransactions {
-    final result = _transactions.where((transaction) {
+  /// Gabungan transaksi dan catatan tabungan, terbaru di atas.
+  List<_FeedItem> get filteredItems {
+    final query = searchQuery.toLowerCase();
+    final result = <_FeedItem>[];
+
+    for (final t in _transactions) {
       final matchesTab =
           selectedTab == 0 ||
-          (selectedTab == 1 && transaction.type == TransactionType.income) ||
-          (selectedTab == 2 && transaction.type == TransactionType.expense);
-
-      final query = searchQuery.toLowerCase();
+          (selectedTab == 1 && t.type == TransactionType.income) ||
+          (selectedTab == 2 && t.type == TransactionType.expense);
+      if (!matchesTab) continue;
 
       final matchesSearch =
-          transaction.name.toLowerCase().contains(query) ||
-          _categoryName(transaction).toLowerCase().contains(query) ||
-          (transaction.note ?? '').toLowerCase().contains(query);
+          t.name.toLowerCase().contains(query) ||
+          _categoryName(t).toLowerCase().contains(query) ||
+          (t.note ?? '').toLowerCase().contains(query);
+      if (matchesSearch) result.add(_FeedItem.tx(t));
+    }
 
-      return matchesTab && matchesSearch;
-    }).toList();
+    // Catatan tabungan muncul di tab Semua dan Tabungan.
+    if (selectedTab == 0 || selectedTab == 3) {
+      for (final l in _logs) {
+        final matchesSearch =
+            l.goalTitle.toLowerCase().contains(query) ||
+            'tabungan'.contains(query);
+        if (matchesSearch) result.add(_FeedItem.log(l));
+      }
+    }
 
-    result.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
+    result.sort((a, b) => b.time.compareTo(a.time));
     return result;
+  }
+
+  String _savingTitle(SavingLog l) {
+    switch (l.kind) {
+      case SavingLogKind.deposit:
+        return 'Menabung ke ${l.goalTitle}';
+      case SavingLogKind.initial:
+        return 'Tabungan awal: ${l.goalTitle}';
+      case SavingLogKind.adjustment:
+        return l.toGoal
+            ? 'Tambah tabungan: ${l.goalTitle}'
+            : 'Kurangi tabungan: ${l.goalTitle}';
+      case SavingLogKind.release:
+        return 'Target dihapus: ${l.goalTitle}';
+    }
+  }
+
+  String _savingSubtitle(SavingLog l) {
+    if (l.kind == SavingLogKind.release) {
+      return 'Tabungan · dana kembali ke saldo';
+    }
+    return 'Tabungan · terkumpul ${formatAmount(l.savedAfter)}';
+  }
+
+  /// Dari sisi saldo: menabung = saldo berkurang (-), dana kembali = (+).
+  String _savingAmountText(SavingLog l) =>
+      '${l.toGoal ? '-' : '+'} ${formatAmount(l.amount.abs())}';
+
+  Future<void> _showSavingDetail(SavingLog l) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _SavingLogSheet(
+        log: l,
+        title: _savingTitle(l),
+        amountText: _savingAmountText(l),
+        savedAfterText: formatAmount(l.savedAfter),
+        timeText: _fullTime(l.createdAt),
+      ),
+    );
   }
 
   String dateLabel(DateTime date) {
@@ -270,14 +338,14 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
 
   @override
   Widget build(BuildContext context) {
-    final transactions = filteredTransactions;
+    final items = filteredItems;
 
-    final groupedTransactions = <String, List<TransactionModel>>{};
+    final groupedItems = <String, List<_FeedItem>>{};
 
-    for (final transaction in transactions) {
-      final label = dateLabel(transaction.createdAt);
+    for (final item in items) {
+      final label = dateLabel(item.time);
 
-      groupedTransactions.putIfAbsent(label, () => []).add(transaction);
+      groupedItems.putIfAbsent(label, () => []).add(item);
     }
 
     return Scaffold(
@@ -313,6 +381,7 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
                     _buildTab('Semua', 0),
                     _buildTab('Pemasukan', 1),
                     _buildTab('Pengeluaran', 2),
+                    _buildTab('Tabungan', 3),
                   ],
                 ),
               ),
@@ -354,11 +423,11 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
                       ? Center(child: Text(_error!))
-                      : transactions.isEmpty
+                      : items.isEmpty
                   ? _buildEmptyState()
                   : ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 26),
-                      children: groupedTransactions.entries.map((entry) {
+                      children: groupedItems.entries.map((entry) {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -373,8 +442,9 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
                             const SizedBox(height: 16),
 
                             ...entry.value.map(
-                              (transaction) =>
-                                  _buildTransactionItem(transaction),
+                              (item) => item.tx != null
+                                  ? _buildTransactionItem(item.tx!)
+                                  : _buildSavingLogItem(item.log!),
                             ),
 
                             const SizedBox(height: 24),
@@ -408,11 +478,64 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
           child: Text(
             label,
             style: GoogleFonts.inter(
-              fontSize: 13,
+              fontSize: 11.5,
               color: isSelected ? Colors.white : navy,
               fontWeight: FontWeight.w500,
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSavingLogItem(SavingLog log) {
+    const savingBlue = Color(0xFF2C659B);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _showSavingDetail(log),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Row(
+          children: [
+            const CircleAvatar(
+              radius: 25,
+              backgroundColor: Color(0xFFBFD9F5),
+              child: Icon(Icons.savings_outlined, color: navy, size: 23),
+            ),
+            const SizedBox(width: 24),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _savingTitle(log),
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: navy,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    _savingSubtitle(log),
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              _savingAmountText(log),
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: savingBlue,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -688,6 +811,161 @@ class _TransactionDetailSheet extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Satu baris di daftar riwayat: transaksi ATAU catatan tabungan.
+class _FeedItem {
+  final TransactionModel? tx;
+  final SavingLog? log;
+  final DateTime time;
+
+  _FeedItem.tx(TransactionModel t)
+      : tx = t,
+        log = null,
+        time = t.createdAt;
+
+  _FeedItem.log(SavingLog l)
+      : tx = null,
+        log = l,
+        time = l.createdAt;
+}
+
+/// Detail catatan tabungan (hanya untuk dilihat).
+class _SavingLogSheet extends StatelessWidget {
+  const _SavingLogSheet({
+    required this.log,
+    required this.title,
+    required this.amountText,
+    required this.savedAfterText,
+    required this.timeText,
+  });
+
+  static const Color navy = Color(0xFF153354);
+
+  final SavingLog log;
+  final String title;
+  final String amountText;
+  final String savedAfterText;
+  final String timeText;
+
+  Widget _row(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[600]),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: navy,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(26, 12, 26, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                const CircleAvatar(
+                  radius: 26,
+                  backgroundColor: Color(0xFFBFD9F5),
+                  child: Icon(Icons.savings_outlined, color: navy, size: 24),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: navy,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              amountText,
+              style: GoogleFonts.inter(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF2C659B),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Divider(),
+            _row('Jenis', 'Tabungan target'),
+            _row('Target', log.goalTitle),
+            _row(
+              'Perubahan',
+              log.toGoal
+                  ? 'Disisihkan dari saldo ke target'
+                  : 'Dikembalikan dari target ke saldo',
+            ),
+            _row('Terkumpul', '$savedAfterText (setelah ini)'),
+            _row('Waktu', timeText),
+            const SizedBox(height: 8),
+            Text(
+              'Menabung memindahkan uang dari saldo ke target, jadi tidak '
+              'dihitung sebagai pengeluaran. Ubah progres lewat halaman Target.',
+              style: GoogleFonts.inter(fontSize: 11.5, color: Colors.grey[600]),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(context),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: navy,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                child: const Text('Tutup'),
+              ),
             ),
           ],
         ),

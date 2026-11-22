@@ -1,13 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/saving_goal.dart';
+import '../models/saving_log.dart';
 
-/// Koleksi `saving_goal`. Setiap dokumen punya field `user_id`.
 class SavingGoalRepository {
   SavingGoalRepository({FirebaseFirestore? firestore})
-      : _col = (firestore ?? FirebaseFirestore.instance).collection('saving_goal');
+      : _db = firestore ?? FirebaseFirestore.instance;
 
-  final CollectionReference<Map<String, dynamic>> _col;
+  final FirebaseFirestore _db;
+  late final CollectionReference<Map<String, dynamic>> _col =
+      _db.collection('saving_goal');
+  late final CollectionReference<Map<String, dynamic>> _logCol =
+      _db.collection('riwayat_tabungan');
 
   Stream<List<SavingGoal>> watchGoals(String uid) {
     return _col
@@ -21,7 +25,6 @@ class SavingGoalRepository {
     });
   }
 
-  /// Semua target aktif (sekali ambil), untuk menghitung saldo tersedia.
   Future<List<SavingGoal>> getActive(String uid) async {
     final snap = await _col
         .where('user_id', isEqualTo: uid)
@@ -40,6 +43,41 @@ class SavingGoalRepository {
 
   Future<void> update(String id, Map<String, dynamic> data) async {
     await _col.doc(id).update(data);
+  }
+
+
+  Stream<List<SavingLog>> watchLogs(String uid) {
+    return _logCol.where('user_id', isEqualTo: uid).snapshots().map((snap) {
+      final list = snap.docs.map(SavingLog.fromDoc).toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
+  }
+
+  Future<void> setWithLog(SavingGoal goal, SavingLog? log) {
+    final batch = _db.batch();
+    batch.set(_col.doc(goal.id), goal.toMap());
+    if (log != null) batch.set(_logCol.doc(), log.toMap());
+    return batch.commit();
+  }
+
+  Future<void> updateWithLog(
+    String id,
+    Map<String, dynamic> data,
+    SavingLog? log,
+  ) {
+    final batch = _db.batch();
+    batch.update(_col.doc(id), data);
+    if (log != null) batch.set(_logCol.doc(), log.toMap());
+    return batch.commit();
+  }
+
+  Future<void> softDeleteWithLog(String id, SavingLog? log) {
+    final now = Timestamp.now();
+    final batch = _db.batch();
+    batch.update(_col.doc(id), {'delete_at': now, 'update_at': now});
+    if (log != null) batch.set(_logCol.doc(), log.toMap());
+    return batch.commit();
   }
 
   Future<void> softDelete(String id) async {
