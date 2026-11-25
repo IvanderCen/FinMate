@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:finmate/services/auth_service.dart';
 import 'package:finmate/widgets/form_widgets.dart';
+import 'package:flutter/material.dart';
+
+import '../widgets/status_popup.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -19,20 +21,38 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _loading = false;
 
   Future<void> prosesDaftar() async {
+    if (_loading) return;
     setState(() => _loading = true);
     try {
+      final nama = namaController.text.trim();
       await _auth.register(
-        name: namaController.text,
+        name: nama,
         email: emailController.text,
         password: passwordController.text,
         confirmPassword: konfirmasiController.text,
       );
       if (!mounted) return;
+      await StatusPopup.showSuccess(
+        context,
+        title: 'Pendaftaran Berhasil!',
+        message: 'Akun atas nama "$nama" berhasil dibuat.',
+      );
+      if (!mounted) return;
       Navigator.of(context).popUntil((route) => route.isFirst);
     } on AppException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
+      await StatusPopup.showError(
+        context,
+        title: 'Pendaftaran Gagal',
+        message: e.message,
+      );
+    } catch (e) {
+      debugPrint('Gagal mendaftar: $e');
+      if (!mounted) return;
+      await StatusPopup.showError(
+        context,
+        title: 'Pendaftaran Gagal',
+        message: 'Terjadi kesalahan saat mendaftarkan akun. Coba lagi.',
       );
     } finally {
       if (mounted) setState(() => _loading = false);

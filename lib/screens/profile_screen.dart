@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../services/auth_service.dart';
 
-
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -18,7 +17,7 @@ class ProfileScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Judul 
+              // Judul
               Text(
                 'Profil',
                 style: GoogleFonts.inter(
@@ -36,9 +35,9 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 35,
-                    backgroundColor: Colors.transparent, 
+                    backgroundColor: Colors.transparent,
                     backgroundImage: const NetworkImage(
-                      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQreQT-WX1YzwtEPngwzlg7J0Iuml6v2XMquwIUKnERuQ&s=10', 
+                      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQreQT-WX1YzwtEPngwzlg7J0Iuml6v2XMquwIUKnERuQ&s=10',
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -72,7 +71,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 32),
 
-              // Daftar Menu 
+              // Daftar Menu
               _buildMenuItem(Icons.edit_outlined, 'Edit Profil'),
               _buildMenuItem(Icons.lock_outline, 'Ubah Password'),
               _buildMenuItem(Icons.notifications_none, 'Notifikasi'),
@@ -121,7 +120,7 @@ class ProfileScreen extends StatelessWidget {
   // list penulisan profil
   Widget _buildMenuItem(IconData icon, String title) {
     return ListTile(
-      contentPadding: EdgeInsets.zero, 
+      contentPadding: EdgeInsets.zero,
       leading: Icon(icon, color: Colors.black87),
       title: Text(
         title,
@@ -129,8 +128,7 @@ class ProfileScreen extends StatelessWidget {
           textStyle: const TextStyle(fontSize: 16, color: Colors.black87),
         ),
       ),
-      onTap: () {
-      },
+      onTap: () {},
     );
   }
 }

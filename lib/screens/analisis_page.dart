@@ -14,6 +14,7 @@ import '../services/category_service.dart';
 import '../services/transaction_service.dart';
 import '../widgets/donut_chart.dart';
 import '../widgets/spending_bar_chart.dart';
+import '../widgets/status_popup.dart';
 
 const Color _navy = Color(0xFF153354);
 const Color _primary = Color(0xFF2A5F99);
@@ -27,25 +28,44 @@ TextStyle _p({
   double size = 12,
   FontWeight weight = FontWeight.w400,
   Color color = _navy,
-}) =>
-    GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+}) => GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
 
 const _monthNames = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
 ];
 const _shortMonths = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
 ];
 
 String _monthLabel(DateTime m) => '${_monthNames[m.month - 1]} ${m.year}';
 
 String _rupiah(int value) {
   final digits = value.abs().toString().replaceAllMapped(
-        RegExp(r'\B(?=(\d{3})+(?!\d))'),
-        (match) => '.',
-      );
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (match) => '.',
+  );
   return '${value < 0 ? '-' : ''}Rp $digits';
 }
 
@@ -78,32 +98,23 @@ class _AnalisisPageState extends State<AnalisisPage> {
     final now = DateTime.now();
     _month = DateTime(now.year, now.month);
 
-    _txSub = _transactionService.watchTransactions().listen(
-      (data) {
-        if (!mounted) return;
-        setState(() => _transactions = data);
-      },
-      onError: (Object e) => debugPrint('Gagal memuat transaksi: $e'),
-    );
-    _catSub = _categoryService.watchCategories().listen(
-      (data) {
-        if (!mounted) return;
-        setState(() => _categories = data);
-      },
-      onError: (Object e) => debugPrint('Gagal memuat kategori: $e'),
-    );
+    _txSub = _transactionService.watchTransactions().listen((data) {
+      if (!mounted) return;
+      setState(() => _transactions = data);
+    }, onError: (Object e) => debugPrint('Gagal memuat transaksi: $e'));
+    _catSub = _categoryService.watchCategories().listen((data) {
+      if (!mounted) return;
+      setState(() => _categories = data);
+    }, onError: (Object e) => debugPrint('Gagal memuat kategori: $e'));
     _listenBudgets();
   }
 
   void _listenBudgets() {
     _budgetSub?.cancel();
-    _budgetSub = _budgetService.watchBudgets(_month).listen(
-      (data) {
-        if (!mounted) return;
-        setState(() => _budgets = data);
-      },
-      onError: (Object e) => debugPrint('Gagal memuat budget: $e'),
-    );
+    _budgetSub = _budgetService.watchBudgets(_month).listen((data) {
+      if (!mounted) return;
+      setState(() => _budgets = data);
+    }, onError: (Object e) => debugPrint('Gagal memuat budget: $e'));
   }
 
   @override
@@ -122,8 +133,9 @@ class _AnalisisPageState extends State<AnalisisPage> {
     _listenBudgets();
   }
 
-  Map<String, String> get _categoryNames =>
-      {for (final c in _categories) c.id: c.name};
+  Map<String, String> get _categoryNames => {
+    for (final c in _categories) c.id: c.name,
+  };
 
   String _nameOf(String id) => _categoryNames[id] ?? 'Lainnya';
 
@@ -239,10 +251,10 @@ class _AnalisisPageState extends State<AnalisisPage> {
   }
 
   BoxDecoration _cardDecoration() => BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDADDE6)),
-      );
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(color: const Color(0xFFDADDE6)),
+  );
 
   IconData _iconFor(String categoryName) {
     final n = categoryName.toLowerCase();
@@ -264,7 +276,8 @@ class _AnalisisPageState extends State<AnalisisPage> {
     String? peakText;
     if (peak != null) {
       final kind = a.isWeekend[peak - 1] ? 'akhir pekan' : 'hari biasa';
-      peakText = 'Tertinggi di $kind: $peak ${_shortMonths[_month.month - 1]}, '
+      peakText =
+          'Tertinggi di $kind: $peak ${_shortMonths[_month.month - 1]}, '
           '${_rupiah(a.dailyTotals[peak - 1])}';
     }
 
@@ -281,12 +294,16 @@ class _AnalisisPageState extends State<AnalisisPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Pola Pengeluaran',
-                  style: _p(size: 14, weight: FontWeight.w600)),
+              Text(
+                'Pola Pengeluaran',
+                style: _p(size: 14, weight: FontWeight.w600),
+              ),
               const SizedBox(height: 10),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFE8ECF6),
                   borderRadius: BorderRadius.circular(8),
@@ -297,10 +314,7 @@ class _AnalisisPageState extends State<AnalisisPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              SpendingBarChart(
-                values: a.dailyTotals,
-                isWeekend: a.isWeekend,
-              ),
+              SpendingBarChart(values: a.dailyTotals, isWeekend: a.isWeekend),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -326,12 +340,16 @@ class _AnalisisPageState extends State<AnalisisPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Kategori Terbesar',
-                  style: _p(size: 12, weight: FontWeight.w600)),
+              Text(
+                'Kategori Terbesar',
+                style: _p(size: 12, weight: FontWeight.w600),
+              ),
               const SizedBox(height: 10),
               if (top == null)
-                Text('Belum ada pengeluaran bulan ini.',
-                    style: _p(size: 11, color: Colors.black54))
+                Text(
+                  'Belum ada pengeluaran bulan ini.',
+                  style: _p(size: 11, color: Colors.black54),
+                )
               else
                 Row(
                   children: [
@@ -352,8 +370,10 @@ class _AnalisisPageState extends State<AnalisisPage> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_nameOf(top.key),
-                            style: _p(size: 13, weight: FontWeight.w500)),
+                        Text(
+                          _nameOf(top.key),
+                          style: _p(size: 13, weight: FontWeight.w500),
+                        ),
                         Text(
                           '${_rupiah(top.value)} '
                           '(${(top.value * 100 / a.totalExpense).toStringAsFixed(1).replaceAll('.', ',')}%)',
@@ -376,8 +396,10 @@ class _AnalisisPageState extends State<AnalisisPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Bulan Ini vs Bulan Lalu',
-                  style: _p(size: 12, weight: FontWeight.w600)),
+              Text(
+                'Bulan Ini vs Bulan Lalu',
+                style: _p(size: 12, weight: FontWeight.w600),
+              ),
               const SizedBox(height: 10),
               if (change == null)
                 Text(
@@ -424,13 +446,13 @@ class _AnalisisPageState extends State<AnalisisPage> {
   }
 
   Widget _legendDot(Color color) => Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(2),
-        ),
-      );
+    width: 10,
+    height: 10,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(2),
+    ),
+  );
 
   // ---------- TAB 2: BUDGET ----------
 
@@ -475,17 +497,25 @@ class _AnalisisPageState extends State<AnalisisPage> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('Total Budget Bulan ini',
-                        style: _p(size: 11, color: Colors.white)),
+                    child: Text(
+                      'Total Budget Bulan ini',
+                      style: _p(size: 11, color: Colors.white),
+                    ),
                   ),
-                  Text(_monthLabel(_month),
-                      style: _p(size: 11, color: Colors.white)),
+                  Text(
+                    _monthLabel(_month),
+                    style: _p(size: 11, color: Colors.white),
+                  ),
                 ],
               ),
               const SizedBox(height: 2),
               Text(
                 _rupiah(totalBudget),
-                style: _p(size: 24, weight: FontWeight.w700, color: Colors.white),
+                style: _p(
+                  size: 24,
+                  weight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
               const SizedBox(height: 10),
               ClipRRect(
@@ -530,19 +560,24 @@ class _AnalisisPageState extends State<AnalisisPage> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('Kategori',
-                        style: _p(size: 12, weight: FontWeight.w600)),
+                    child: Text(
+                      'Kategori',
+                      style: _p(size: 12, weight: FontWeight.w600),
+                    ),
                   ),
                   InkWell(
                     onTap: _showBudgetSheet,
                     borderRadius: BorderRadius.circular(6),
                     child: Padding(
                       padding: const EdgeInsets.all(4),
-                      child: Text('Atur Budget',
-                          style: _p(
-                              size: 11,
-                              weight: FontWeight.w500,
-                              color: const Color(0xFF1F3FFF))),
+                      child: Text(
+                        'Atur Budget',
+                        style: _p(
+                          size: 11,
+                          weight: FontWeight.w500,
+                          color: const Color(0xFF1F3FFF),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -593,9 +628,7 @@ class _AnalisisPageState extends State<AnalisisPage> {
               value: r.ratio.clamp(0.0, 1.0).toDouble(),
               minHeight: 8,
               backgroundColor: const Color(0xFFDCDCDC),
-              valueColor: AlwaysStoppedAnimation<Color>(
-                hot ? _red : _primary,
-              ),
+              valueColor: AlwaysStoppedAnimation<Color>(hot ? _red : _primary),
             ),
           ),
         ],
@@ -604,14 +637,15 @@ class _AnalisisPageState extends State<AnalisisPage> {
   }
 
   Future<void> _showBudgetSheet() async {
-    final expenseCategories = _categories
-        .where((c) => c.type == TransactionType.expense)
-        .toList()
-      ..sort((a, b) => a.name.compareTo(b.name));
+    final expenseCategories =
+        _categories.where((c) => c.type == TransactionType.expense).toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
 
     if (expenseCategories.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kategori pengeluaran belum tersedia.')),
+      await StatusPopup.showError(
+        context,
+        title: 'Kategori Belum Tersedia',
+        message: 'Kategori pengeluaran belum tersedia.',
       );
       return;
     }
@@ -636,8 +670,10 @@ class _AnalisisPageState extends State<AnalisisPage> {
     );
 
     if (saved == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Budget berhasil disimpan.')),
+      await StatusPopup.showSuccess(
+        context,
+        title: 'Budget Disimpan!',
+        message: 'Budget untuk ${_monthLabel(_month)} berhasil disimpan.',
       );
     }
   }
@@ -661,17 +697,18 @@ class _AnalisisPageState extends State<AnalisisPage> {
 
     String tips;
     if (total == 0) {
-      tips = 'Belum ada pengeluaran bulan ini. Catat transaksimu untuk '
+      tips =
+          'Belum ada pengeluaran bulan ini. Catat transaksimu untuk '
           'melihat porsi kebutuhan dan keinginan.';
     } else {
       final base = wantPct > 40
           ? 'Porsi keinginanmu cukup besar ($wantPct%). Coba kurangi '
-              'pengeluaran yang tidak mendesak'
+                'pengeluaran yang tidak mendesak'
           : 'Porsi keinginanmu masih kecil. Pertahankan';
       tips = hot.isEmpty
           ? '$base.'
           : '$base, dan pantau ${_nameOf(hot.first.budget.categoryId)} yang '
-              'sudah ${(hot.first.ratio * 100).round()}% dari budget.';
+                'sudah ${(hot.first.ratio * 100).round()}% dari budget.';
     }
 
     return Column(
@@ -828,6 +865,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
   }
 
   Future<void> _submit() async {
+    if (_saving) return;
     setState(() => _saving = true);
     try {
       final limits = {
@@ -838,18 +876,23 @@ class _BudgetSheetState extends State<_BudgetSheet> {
       if (!mounted) return;
       Navigator.pop(context, true);
     } on AppException catch (e) {
-      _showError(e.message);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      await _showError(e.message);
     } catch (e) {
       debugPrint('Gagal menyimpan budget: $e');
-      _showError('Gagal menyimpan budget. Coba lagi.');
-    } finally {
-      if (mounted) setState(() => _saving = false);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      await _showError('Gagal menyimpan budget. Coba lagi.');
     }
   }
 
-  void _showError(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  Future<void> _showError(String message) {
+    return StatusPopup.showError(
+      context,
+      title: 'Gagal Menyimpan',
+      message: message,
+    );
   }
 
   @override
