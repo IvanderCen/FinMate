@@ -13,6 +13,7 @@ import 'screens/main_page.dart';
 import 'screens/onboarding_page.dart';
 import 'screens/splash_screen.dart';
 import 'services/auth_service.dart';
+import 'services/presence_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,8 +72,8 @@ class _AuthGateState extends State<AuthGate> {
 
 /// Setelah login: pengguna baru (onboarding_done == false) melihat halaman
 /// sambutan dulu, selebihnya langsung ke halaman utama.
-/// Di sini juga dicatat aktivitas terakhir pengguna (last_active_at) saat
-/// aplikasi dibuka dan saat kembali dari background.
+/// Di sini juga dicatat aktivitas terakhir (last_active_at) dan status
+/// online/offline (presence) untuk dashboard admin.
 class _UserGate extends StatefulWidget {
   const _UserGate({super.key});
 
@@ -97,6 +98,8 @@ class _UserGateState extends State<_UserGate> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _catatAktivitas();
+    final uid = _auth.currentUser?.uid;
+    if (uid != null) PresenceService.instance.mulai(uid);
     // Dokumen user dibuat sesaat setelah akun terdaftar. Bila tak kunjung
     // ada (misalnya akun lama tanpa dokumen), jangan tertahan di loading.
     _fallbackTimer = Timer(const Duration(seconds: 4), () {
@@ -106,7 +109,12 @@ class _UserGateState extends State<_UserGate> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _catatAktivitas();
+    if (state == AppLifecycleState.resumed) {
+      _catatAktivitas();
+      PresenceService.instance.online();
+    } else if (state == AppLifecycleState.paused) {
+      PresenceService.instance.offline();
+    }
   }
 
   @override

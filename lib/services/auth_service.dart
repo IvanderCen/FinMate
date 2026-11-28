@@ -4,6 +4,7 @@ import '../models/app_user.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/user_repository.dart';
 import 'local_notification_service.dart';
+import 'presence_service.dart';
 
 /// Error yang pesannya sudah siap ditampilkan ke pengguna.
 class AppException implements Exception {
@@ -16,8 +17,8 @@ class AppException implements Exception {
 
 class AuthService {
   AuthService({AuthRepository? auth, UserRepository? users})
-      : _auth = auth ?? AuthRepository(),
-        _users = users ?? UserRepository();
+    : _auth = auth ?? AuthRepository(),
+      _users = users ?? UserRepository();
 
   final AuthRepository _auth;
   final UserRepository _users;
@@ -93,6 +94,8 @@ class AuthService {
   Future<void> logout() async {
     // Pengingat milik akun ini tidak boleh terus muncul setelah keluar.
     await LocalNotificationService.instance.cancelAll();
+    // Tandai offline selagi masih login (aturan database butuh autentikasi).
+    await PresenceService.instance.berhenti();
     await _auth.signOut();
   }
 
