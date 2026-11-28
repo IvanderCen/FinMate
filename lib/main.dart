@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'firebase_options.dart';
 import 'models/app_user.dart';
+import 'repositories/user_repository.dart';
 import 'screens/login_page.dart';
 import 'screens/main_page.dart';
 import 'screens/onboarding_page.dart';
@@ -70,6 +71,8 @@ class _AuthGateState extends State<AuthGate> {
 
 /// Setelah login: pengguna baru (onboarding_done == false) melihat halaman
 /// sambutan dulu, selebihnya langsung ke halaman utama.
+/// Di sini juga dicatat aktivitas terakhir pengguna (last_active_at) saat
+/// aplikasi dibuka dan saat kembali dari background.
 class _UserGate extends StatefulWidget {
   const _UserGate({super.key});
 
@@ -77,15 +80,23 @@ class _UserGate extends StatefulWidget {
   State<_UserGate> createState() => _UserGateState();
 }
 
-class _UserGateState extends State<_UserGate> {
+class _UserGateState extends State<_UserGate> with WidgetsBindingObserver {
   final _auth = AuthService();
+  final _users = UserRepository();
   late final Stream<AppUser?> _userStream = _auth.watchCurrentUser();
   Timer? _fallbackTimer;
   bool _waitedTooLong = false;
 
+  void _catatAktivitas() {
+    final uid = _auth.currentUser?.uid;
+    if (uid != null) _users.touchLastActive(uid);
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _catatAktivitas();
     // Dokumen user dibuat sesaat setelah akun terdaftar. Bila tak kunjung
     // ada (misalnya akun lama tanpa dokumen), jangan tertahan di loading.
     _fallbackTimer = Timer(const Duration(seconds: 4), () {
@@ -94,7 +105,13 @@ class _UserGateState extends State<_UserGate> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _catatAktivitas();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _fallbackTimer?.cancel();
     super.dispose();
   }
