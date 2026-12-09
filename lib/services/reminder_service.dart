@@ -25,11 +25,11 @@ class ReminderService {
     UserRepository? users,
     NotificationSettingsService? settings,
     AuthService? auth,
-  })  : _notifications = notifications ?? NotificationRepository(),
-        _transactions = transactions ?? TransactionRepository(),
-        _users = users ?? UserRepository(),
-        _settings = settings ?? NotificationSettingsService(),
-        _auth = auth ?? AuthService();
+  }) : _notifications = notifications ?? NotificationRepository(),
+       _transactions = transactions ?? TransactionRepository(),
+       _users = users ?? UserRepository(),
+       _settings = settings ?? NotificationSettingsService(),
+       _auth = auth ?? AuthService();
 
   final NotificationRepository _notifications;
   final TransactionRepository _transactions;
@@ -90,12 +90,12 @@ class ReminderService {
     final today = DateTime(now.year, now.month, now.day);
 
     DateTime fireTimeOf(DateTime day) => DateTime(
-          day.year,
-          day.month,
-          day.day,
-          settings.reminderHour,
-          settings.reminderMinute,
-        );
+      day.year,
+      day.month,
+      day.day,
+      settings.reminderHour,
+      settings.reminderMinute,
+    );
 
     // 1. Jadwal di HP: 7 hari ke depan, hari yang sudah ada catatannya
     //    dilewati.
@@ -126,14 +126,16 @@ class ReminderService {
       if (daysWithRecord.contains(_dayKey(day))) continue;
 
       try {
-        await _notifications.createIfAbsent(NotificationModel(
-          id: 'reminder_${_dayKey(day)}',
-          userId: uid,
-          title: _title(day),
-          message: _message(day, name),
-          type: NotificationType.reminder,
-          date: fireAt,
-        ));
+        await _notifications.createIfAbsent(
+          NotificationModel(
+            id: 'reminder_${uid}_${_dayKey(day)}',
+            userId: uid,
+            title: _title(day),
+            message: _message(day, name),
+            type: NotificationType.reminder,
+            date: fireAt,
+          ),
+        );
       } catch (e) {
         debugPrint('Gagal menyimpan pengingat: $e');
       }

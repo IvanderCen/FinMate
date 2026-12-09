@@ -2,27 +2,64 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // users/{uid}: hanya pemilik akun
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null && request.auth.token.admin == true;
     }
 
-    // kategori: hanya milik user yang login
+    match /device/{id} {
+      allow create: if request.auth != null
+          && request.resource.data.user_id == request.auth.uid;
+      allow read, update, delete: if request.auth != null
+          && resource.data.user_id == request.auth.uid;
+    }
+
     match /kategori/{id} {
       allow create: if request.auth != null
-                    && request.resource.data.user_id == request.auth.uid;
+          && request.resource.data.user_id == request.auth.uid;
       allow read, update, delete: if request.auth != null
-                    && resource.data.user_id == request.auth.uid;
+          && resource.data.user_id == request.auth.uid;
     }
 
-    // transaksi: hanya milik user yang login, nominal harus > 0
     match /transaksi/{id} {
       allow create: if request.auth != null
-                    && request.resource.data.user_id == request.auth.uid
-                    && request.resource.data.amount is int
-                    && request.resource.data.amount > 0;
+          && request.resource.data.user_id == request.auth.uid
+          && request.resource.data.amount is int
+          && request.resource.data.amount > 0;
       allow read, update, delete: if request.auth != null
-                    && resource.data.user_id == request.auth.uid;
+          && resource.data.user_id == request.auth.uid;
+    }
+
+    match /budget/{id} {
+      allow create: if request.auth != null
+          && request.resource.data.user_id == request.auth.uid;
+      allow read, update, delete: if request.auth != null
+          && resource.data.user_id == request.auth.uid;
+    }
+
+    match /saving_goal/{id} {
+      allow create: if request.auth != null
+          && request.resource.data.user_id == request.auth.uid;
+      allow read, update, delete: if request.auth != null
+          && resource.data.user_id == request.auth.uid;
+    }
+
+    match /notifikasi/{id} {
+      allow get: if request.auth != null
+          && (resource == null || resource.data.user_id == request.auth.uid);
+      allow list: if request.auth != null
+          && resource.data.user_id == request.auth.uid;
+      allow create, update: if request.auth != null
+          && request.resource.data.user_id == request.auth.uid;
+      allow delete: if request.auth != null
+          && resource.data.user_id == request.auth.uid;
+    }
+
+      match /riwayat_tabungan/{id} {
+      allow read, delete: if request.auth != null
+          && resource.data.user_id == request.auth.uid;
+      allow create: if request.auth != null
+          && request.resource.data.user_id == request.auth.uid;
     }
   }
 }
