@@ -17,7 +17,20 @@ import 'tentang_aplikasi_page.dart';
 import 'ubah_password_page.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({
+    super.key,
+    this.profileStream,
+    this.initialName,
+    this.initialEmail,
+    this.auth,
+  });
+
+  /// Untuk pengujian: aliran data dokumen profil (name, email, photoBase64).
+  /// Bila null, profil dibaca dari FirebaseAuth + Firestore.
+  final Stream<Map<String, dynamic>?>? profileStream;
+  final String? initialName;
+  final String? initialEmail;
+  final AuthService? auth;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -37,9 +50,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    final currentUser = FirebaseAuth.instance.currentUser;
-    _name = currentUser?.displayName?.trim() ?? '';
-    _email = currentUser?.email?.trim() ?? '';
+    final injected = widget.profileStream;
+    final currentUser = injected == null ? FirebaseAuth.instance.currentUser : null;
+    _name = (injected != null ? widget.initialName : currentUser?.displayName)
+            ?.trim() ??
+        '';
+    _email = (injected != null ? widget.initialEmail : currentUser?.email)
+            ?.trim() ??
+        '';
+
+    if (injected != null) {
+      _userSub = injected.listen(_onProfile, onError: _onProfileError);
+      return;
+    }
 
     final uid = currentUser?.uid;
     if (uid == null || uid.isEmpty) {
@@ -51,27 +74,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .collection('users')
         .doc(uid)
         .snapshots()
-        .listen(
-          (doc) {
-            if (!mounted) return;
-            final data = doc.data();
-            setState(() {
-              final dbName = (data?['name'] as String?)?.trim() ?? '';
-              if (dbName.isNotEmpty) _name = dbName;
+        .listen((doc) => _onProfile(doc.data()), onError: _onProfileError);
+  }
 
-              final dbEmail = (data?['email'] as String?)?.trim() ?? '';
-              if (dbEmail.isNotEmpty) _email = dbEmail;
+  void _onProfile(Map<String, dynamic>? data) {
+    if (!mounted) return;
+    setState(() {
+      final dbName = (data?['name'] as String?)?.trim() ?? '';
+      if (dbName.isNotEmpty) _name = dbName;
 
-              _photoBase64 = data?['photoBase64'] as String?;
-              _loading = false;
-            });
-          },
-          onError: (Object e) {
-            debugPrint('Gagal memuat profil: $e');
-            if (!mounted) return;
-            setState(() => _loading = false);
-          },
-        );
+      final dbEmail = (data?['email'] as String?)?.trim() ?? '';
+      if (dbEmail.isNotEmpty) _email = dbEmail;
+
+      _photoBase64 = data?['photoBase64'] as String?;
+      _loading = false;
+    });
+  }
+
+  void _onProfileError(Object e) {
+    
+    if (!mounted) return;
+    setState(() => _loading = false);
   }
 
   @override
@@ -265,7 +288,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       );
                       if (!context.mounted) return;
                       Navigator.of(context).popUntil((route) => route.isFirst);
-                      await AuthService().logout();
+                      await (widget.auth ?? AuthService()).logout();
                     } catch (e) {
                       debugPrint('Gagal logout: $e');
                       if (!context.mounted) return;

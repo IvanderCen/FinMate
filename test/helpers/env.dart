@@ -1,5 +1,6 @@
 import 'package:finmate/models/app_user.dart';
 import 'package:finmate/models/category_model.dart';
+import 'package:finmate/models/notification_model.dart';
 import 'package:finmate/models/saving_goal.dart';
 import 'package:finmate/models/saving_log.dart';
 import 'package:finmate/models/transaction_model.dart';
@@ -28,6 +29,7 @@ class TestEnv {
     List<SavingGoal>? goals,
     List<SavingLog>? logs,
     List<CategoryModel>? categories,
+    List<NotificationModel>? notificationItems,
     String? uid = 'u1',
   })  : authRepo = FakeAuthRepository(uid: uid),
         userRepo = FakeUserRepository(
@@ -43,7 +45,7 @@ class TestEnv {
         goalRepo = FakeSavingGoalRepository(goals, logs),
         categoryRepo = FakeCategoryRepository(categories: categories),
         budgetRepo = FakeBudgetRepository(),
-        notifications = FakeNotificationService(),
+        notifications = FakeNotificationService(notificationItems),
         reminder = FakeReminderService() {
     auth = AuthService(auth: authRepo, users: userRepo);
     balance = BalanceService(

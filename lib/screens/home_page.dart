@@ -43,11 +43,25 @@ class HomePage extends StatefulWidget {
   final VoidCallback? onSeeAllTargets;
   final VoidCallback? onOpenBudget;
 
+  /// Opsional, untuk pengujian. Bila null dipakai implementasi sungguhan.
+  final AuthService? authService;
+  final TransactionService? transactionService;
+  final SavingGoalService? goalService;
+  final BudgetService? budgetService;
+
+  /// Aliran foto profil (base64). Bila null, dibaca dari Firestore.
+  final Stream<String?>? photoStream;
+
   const HomePage({
     super.key,
     this.onSeeAllTransactions,
     this.onSeeAllTargets,
     this.onOpenBudget,
+    this.authService,
+    this.transactionService,
+    this.goalService,
+    this.budgetService,
+    this.photoStream,
   });
 
   @override
@@ -55,10 +69,13 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final _authService = AuthService();
-  final _transactionService = TransactionService();
-  final _goalService = SavingGoalService();
-  final _budgetService = BudgetService();
+  late final AuthService _authService = widget.authService ?? AuthService();
+  late final TransactionService _transactionService =
+      widget.transactionService ?? TransactionService();
+  late final SavingGoalService _goalService =
+      widget.goalService ?? SavingGoalService();
+  late final BudgetService _budgetService =
+      widget.budgetService ?? BudgetService();
 
   StreamSubscription<List<BudgetModel>>? _budgetSub;
   StreamSubscription<List<SavingGoal>>? _goalSub;
@@ -107,7 +124,17 @@ class _HomePageState extends State<HomePage> {
       });
     }, onError: (Object e) => debugPrint('Gagal memuat user: $e'));
 
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final injectedPhoto = widget.photoStream;
+    if (injectedPhoto != null) {
+      _profileSub = injectedPhoto.listen((photo) {
+        if (!mounted) return;
+        setState(() => _photoBase64 = photo);
+      }, onError: (Object e) => debugPrint('Gagal memuat foto profil: $e'));
+    }
+
+    final uid = injectedPhoto != null
+        ? null
+        : FirebaseAuth.instance.currentUser?.uid;
     if (uid != null && uid.isNotEmpty) {
       _profileSub = FirebaseFirestore.instance
           .collection('users')

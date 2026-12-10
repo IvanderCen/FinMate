@@ -260,11 +260,15 @@ class FakeCategoryRepository extends Fake implements CategoryRepository {
 
 /// NotificationService palsu: hanya mencatat pemanggilan.
 class FakeNotificationService extends Fake implements NotificationService {
+  FakeNotificationService([List<NotificationModel>? items])
+      : items = items ?? [];
+
+  final List<NotificationModel> items;
   final List<Map<String, Object?>> goalCalls = [];
   final List<Map<String, Object?>> budgetCalls = [];
 
   @override
-  Stream<List<NotificationModel>> watchNotifications() => Stream.value(const []);
+  Stream<List<NotificationModel>> watchNotifications() => Stream.value(items);
 
   @override
   Future<void> checkGoalProgress({

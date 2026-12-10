@@ -29,6 +29,7 @@ SavingGoal goal({
   int target = 1000000,
   int current = 0,
   DateTime? updatedAt,
+  DateTime? createdAt,
 }) {
   return SavingGoal(
     id: id,
@@ -36,7 +37,7 @@ SavingGoal goal({
     title: title,
     targetAmount: target,
     currentAmount: current,
-    createdAt: DateTime(2026, 1, 1),
+    createdAt: createdAt ?? DateTime(2026, 1, 1),
     updatedAt: updatedAt,
   );
 }

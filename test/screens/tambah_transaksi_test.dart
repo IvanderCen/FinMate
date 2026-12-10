@@ -47,7 +47,8 @@ void main() {
     expect(find.text('Pengeluaran'), findsWidgets);
     expect(find.text('Pemasukan'), findsWidgets);
     expect(find.text('Nominal'), findsOneWidget);
-    expect(find.text('Kategori'), findsOneWidget);
+    // Label kolom digambar dengan RichText, jadi finder harus ikut mencarinya.
+    expect(find.text('Kategori', findRichText: true), findsOneWidget);
   });
 
   testWidgets('simpan tanpa nominal -> pop-up input tidak valid',

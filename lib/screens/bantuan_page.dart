@@ -88,11 +88,17 @@ class BantuanPage extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE3E8EF)),
       ),
-      child: ClipRRect(borderRadius: BorderRadius.circular(12), child: child),
+      // Material (bukan DecoratedBox berwarna) supaya efek sentuh ListTile /
+      // ExpansionTile di dalamnya tetap terlihat.
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
     );
   }
 

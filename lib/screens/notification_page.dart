@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/notification_model.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
+import '../services/notification_settings_service.dart';
+import '../services/reminder_service.dart';
 import '../widgets/status_popup.dart';
 import 'notification_settings_page.dart';
 
@@ -32,14 +34,27 @@ class NotificationItem {
 }
 
 class NotificationPage extends StatefulWidget {
-  const NotificationPage({super.key});
+  const NotificationPage({
+    super.key,
+    this.service,
+    this.auth,
+    this.settingsService,
+    this.reminder,
+  });
+
+  /// Opsional, untuk pengujian. Bila null dipakai implementasi sungguhan.
+  final NotificationService? service;
+  final AuthService? auth;
+  final NotificationSettingsService? settingsService;
+  final ReminderService? reminder;
 
   @override
   State<NotificationPage> createState() => _NotificationPageState();
 }
 
 class _NotificationPageState extends State<NotificationPage> {
-  final _service = NotificationService();
+  late final NotificationService _service =
+      widget.service ?? NotificationService();
   StreamSubscription<List<NotificationModel>>? _sub;
 
   List<NotificationModel> _items = [];
@@ -61,7 +76,7 @@ class _NotificationPageState extends State<NotificationPage> {
     'Des',
   ];
 
-  String get _readKey => 'finmate_notif_last_read_${AuthService().uid}';
+  String get _readKey => 'finmate_notif_last_read_${(widget.auth ?? AuthService()).uid}';
 
   @override
   void initState() {
@@ -282,7 +297,11 @@ class _NotificationPageState extends State<NotificationPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => const NotificationSettingsPage(),
+                  builder: (_) => NotificationSettingsPage(
+                    service: widget.settingsService,
+                    auth: widget.auth,
+                    reminder: widget.reminder,
+                  ),
                 ),
               );
             },

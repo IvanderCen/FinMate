@@ -41,3 +41,15 @@ Parameter opsional (nilai bawaan tidak berubah, perilaku aplikasi sama):
   PresenceService.mulai/online/offline (butuh Firebase / Realtime Database).
 - Dialog pilih kategori/tanggal pada TambahTransaksi, sheet budget pada
   AnalisisPage.
+
+## Tambahan: dialog Target, HomePage, ProfileScreen, repositories
+
+- `screens/target_page_test.dart` – dialog tambah/edit target, tambah tabungan, detail, hapus.
+- `screens/home_page_test.dart`, `screens/profile_screen_test.dart` – memakai injeksi
+  opsional (`photoStream`, `profileStream`, service) sehingga tanpa Firebase.
+- `repositories/firestore_repositories_test.dart` – butuh `fake_cloud_firestore`:
+
+      flutter pub add --dev fake_cloud_firestore
+
+  Jika `pub` menolak karena bentrok versi dengan `cloud_firestore`, hapus folder
+  `test/repositories/` (test lain tidak terpengaruh).
