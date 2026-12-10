@@ -10,7 +10,11 @@ import 'package:image_picker/image_picker.dart';
 
 import '../services/auth_service.dart';
 import '../widgets/status_popup.dart';
-import 'settings_page.dart';
+import 'bantuan_page.dart';
+import 'notification_page.dart';
+import 'pengaturan_page.dart';
+import 'tentang_aplikasi_page.dart';
+import 'ubah_password_page.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -99,6 +103,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _openPage(Widget page) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  }
+
   @override
   Widget build(BuildContext context) {
     final displayName = _name.isNotEmpty ? _name : 'Pengguna FinMate';
@@ -139,7 +147,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Header Profil
+              // Header Profil Dinamis + Upload Foto
               Row(
                 children: [
                   GestureDetector(
@@ -208,26 +216,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 32),
 
-              // Daftar Menu
+              // Daftar Menu Gabungan
               _buildMenuItem(
                 Icons.edit_outlined,
                 'Edit Profil',
                 onTap: _openEditProfile,
               ),
-              _buildMenuItem(Icons.lock_outline, 'Ubah Password'),
-              _buildMenuItem(Icons.notifications_none, 'Notifikasi'),
+              _buildMenuItem(
+                Icons.lock_outline,
+                'Ubah Password',
+                onTap: () => _openPage(const UbahPasswordPage()),
+              ),
+              _buildMenuItem(
+                Icons.notifications_none,
+                'Notifikasi',
+                onTap: () => _openPage(const NotificationPage()),
+              ),
               _buildMenuItem(
                 Icons.settings_outlined,
                 'Pengaturan',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SettingsPage()),
-                  );
-                },
+                onTap: () => _openPage(const PengaturanPage()),
               ),
-              _buildMenuItem(Icons.help_outline, 'Bantuan'),
-              _buildMenuItem(Icons.info_outline, 'Tentang Aplikasi'),
+              _buildMenuItem(
+                Icons.help_outline,
+                'Bantuan',
+                onTap: () => _openPage(const BantuanPage()),
+              ),
+              _buildMenuItem(
+                Icons.info_outline,
+                'Tentang Aplikasi',
+                onTap: () => _openPage(const TentangAplikasiPage()),
+              ),
 
               const SizedBox(height: 32),
 
@@ -282,7 +301,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildMenuItem(IconData icon, String title, {VoidCallback? onTap}) {
+  Widget _buildMenuItem(
+    IconData icon,
+    String title, {
+    required VoidCallback onTap,
+  }) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon, color: Colors.black87),
@@ -292,10 +315,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           textStyle: const TextStyle(fontSize: 16, color: Colors.black87),
         ),
       ),
-      trailing: onTap != null
-          ? const Icon(Icons.chevron_right, color: Colors.grey, size: 20)
-          : null,
-      onTap: onTap ?? () {},
+      trailing: const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+      onTap: onTap,
     );
   }
 }

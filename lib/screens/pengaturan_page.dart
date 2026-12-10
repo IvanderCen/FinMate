@@ -5,22 +5,25 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_user.dart';
 import '../services/auth_service.dart';
+import '../services/local_notification_service.dart';
 import '../services/user_service.dart';
+import '../widgets/form_widgets.dart';
 import '../widgets/status_popup.dart';
+import 'ubah_password_page.dart';
 
-class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+/// Halaman Pengaturan: keuangan, preferensi aplikasi, data, dan keamanan akun.
+class PengaturanPage extends StatefulWidget {
+  const PengaturanPage({super.key});
 
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  State<PengaturanPage> createState() => _PengaturanPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
-  static const Color _navy = Color(0xFF153354);
-  static const Color _primaryBlue = Color(0xFF2A5F99);
+class _PengaturanPageState extends State<PengaturanPage> {
   static const Color _dangerRed = Color(0xFFD9534F);
 
   final _authService = AuthService();
@@ -29,6 +32,10 @@ class _SettingsPageState extends State<SettingsPage> {
   StreamSubscription<AppUser?>? _userSub;
   int _initialBalance = 0;
   bool _processing = false;
+
+  // Saat ini aplikasi baru mendukung tampilan terang & bahasa Indonesia.
+  String _mode = 'Terang';
+  String _bahasa = 'Indonesia';
 
   @override
   void initState() {
@@ -73,7 +80,108 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  // ---------- 2. RESET DATA KEUANGAN ----------
+  // ---------- 2. PREFERENSI APLIKASI ----------
+
+  Future<void> _pilihOpsi({
+    required String judul,
+    required String terpilih,
+    required List<String> tersedia,
+    required List<String> segera,
+    required ValueChanged<String> onPilih,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(judul, style: authStyle(size: 18, weight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              for (final o in tersedia)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(o, style: authStyle(size: 15)),
+                  trailing: o == terpilih
+                      ? const Icon(Icons.check, color: warnaUtama)
+                      : null,
+                  onTap: () {
+                    onPilih(o);
+                    Navigator.pop(ctx);
+                  },
+                ),
+              for (final o in segera)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  enabled: false,
+                  title: Text(
+                    o,
+                    style: authStyle(size: 15, color: Colors.grey),
+                  ),
+                  trailing: Text(
+                    'Segera hadir',
+                    style: authStyle(size: 12, color: Colors.grey),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------- 3. HAPUS DATA LOKAL PERANGKAT ----------
+
+  Future<void> _hapusDataLokal() async {
+    if (_processing) return;
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Hapus Data Aplikasi?',
+          style: authStyle(size: 17, weight: FontWeight.w600),
+        ),
+        content: Text(
+          'Pengaturan notifikasi dan pengingat yang tersimpan di perangkat '
+          'ini akan direset. Data transaksi, anggaran, dan target di akun '
+          'kamu tidak ikut terhapus.',
+          style: authStyle(size: 13, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus', style: TextStyle(color: _dangerRed)),
+          ),
+        ],
+      ),
+    );
+    if (yakin != true) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await LocalNotificationService.instance.cancelAll();
+
+    if (!mounted) return;
+    await StatusPopup.showSuccess(
+      context,
+      title: 'Data Lokal Dihapus',
+      message: 'Pengaturan dan pengingat lokal di perangkat berhasil direset.',
+    );
+  }
+
+  // ---------- 4. RESET DATA KEUANGAN (FIRESTORE) ----------
 
   Future<void> _deleteUserDocs(
     String collectionName,
@@ -113,23 +221,16 @@ class _SettingsPageState extends State<SettingsPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Reset Data Keuangan?',
-          style: GoogleFonts.poppins(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: _navy,
-          ),
+          style: authStyle(size: 17, weight: FontWeight.w700),
         ),
         content: Text(
           'Seluruh riwayat transaksi, budget bulanan, target tabungan, dan saldo awal akan dihapus dan dikembalikan ke Rp 0. Akun kamu tidak akan terhapus.',
-          style: GoogleFonts.poppins(fontSize: 12.5, color: Colors.black87),
+          style: authStyle(size: 13, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'Batal',
-              style: GoogleFonts.poppins(color: Colors.grey),
-            ),
+            child: const Text('Batal'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -137,7 +238,7 @@ class _SettingsPageState extends State<SettingsPage> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Reset Sekarang', style: GoogleFonts.poppins()),
+            child: const Text('Reset Sekarang'),
           ),
         ],
       ),
@@ -190,7 +291,7 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  // ---------- 3. HAPUS AKUN ----------
+  // ---------- 5. HAPUS AKUN PERMANEN ----------
 
   Future<void> _confirmDeleteAccount() async {
     if (_processing) return;
@@ -273,219 +374,137 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Widget _buildCard({required Widget child}) {
-    return Material(
-      color: Colors.white,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFDADDE6)),
-      ),
-      child: child,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F5FB),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-              children: [
-                // Header
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: _processing
-                          ? null
-                          : () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back, color: _navy),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'Pengaturan',
-                      style: GoogleFonts.inter(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: _navy,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
+      backgroundColor: Colors.white,
+      appBar: appBarKembali(context, 'Pengaturan'),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        children: [
+          _judulBagian('Keuangan'),
+          _item(
+            ikon: Icons.account_balance_wallet_outlined,
+            judul: 'Ubah Saldo Awal',
+            sub: 'Saat ini: ${_formatRupiah(_initialBalance)}',
+            onTap: _processing ? () {} : _showInitialBalanceDialog,
+          ),
+          const SizedBox(height: 12),
 
-                // Bagian Keuangan
-                Text(
-                  'Keuangan',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey[700],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _buildCard(
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    leading: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: _primaryBlue.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: _primaryBlue,
-                      ),
-                    ),
-                    title: Text(
-                      'Ubah Saldo Awal',
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: _navy,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'Saat ini: ${_formatRupiah(_initialBalance)}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_right,
-                      color: Colors.grey,
-                    ),
-                    onTap: _processing ? null : _showInitialBalanceDialog,
-                  ),
-                ),
-
-                const SizedBox(height: 26),
-
-                // Bagian Data & Akun
-                Text(
-                  'Data & Akun',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey[700],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _buildCard(
-                  child: Column(
-                    children: [
-                      // Reset Data Keuangan
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        leading: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.orange.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.restart_alt,
-                            color: Colors.orange,
-                          ),
-                        ),
-                        title: Text(
-                          'Reset Data Keuangan',
-                          style: GoogleFonts.poppins(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: _navy,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Hapus semua transaksi, budget & target',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                          color: Colors.grey,
-                        ),
-                        onTap: _processing ? null : _confirmResetData,
-                      ),
-                      const Divider(height: 1, color: Color(0xFFECEEF4)),
-
-                      // Hapus Akun
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        leading: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: _dangerRed.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.delete_forever_outlined,
-                            color: _dangerRed,
-                          ),
-                        ),
-                        title: Text(
-                          'Hapus Akun',
-                          style: GoogleFonts.poppins(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: _dangerRed,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Hapus akun dan seluruh data permanen',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                          color: _dangerRed,
-                        ),
-                        onTap: _processing ? null : _confirmDeleteAccount,
-                      ),
-                    ],
-                  ),
-                ),
-
-                if (_processing) ...[
-                  const SizedBox(height: 24),
-                  const Center(child: CircularProgressIndicator()),
-                ],
-              ],
+          _judulBagian('Preferensi Aplikasi'),
+          _item(
+            ikon: Icons.nightlight_outlined,
+            judul: 'Mode Tampilan',
+            sub: 'Atur tampilan aplikasi',
+            nilai: _mode,
+            onTap: () => _pilihOpsi(
+              judul: 'Mode Tampilan',
+              terpilih: _mode,
+              tersedia: const ['Terang'],
+              segera: const ['Gelap', 'Ikuti sistem'],
+              onPilih: (v) => setState(() => _mode = v),
             ),
           ),
+          _garis(),
+          _item(
+            ikon: Icons.language,
+            judul: 'Bahasa',
+            sub: 'Pilih bahasa aplikasi',
+            nilai: _bahasa,
+            onTap: () => _pilihOpsi(
+              judul: 'Bahasa',
+              terpilih: _bahasa,
+              tersedia: const ['Indonesia'],
+              segera: const ['English'],
+              onPilih: (v) => setState(() => _bahasa = v),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          _judulBagian('Keamanan & Data'),
+          _item(
+            ikon: Icons.lock_outline,
+            judul: 'Keamanan Akun',
+            sub: 'Ubah password akun FinMate',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const UbahPasswordPage()),
+            ),
+          ),
+          _garis(),
+          _item(
+            ikon: Icons.cleaning_services_outlined,
+            judul: 'Hapus Data Aplikasi',
+            sub: 'Reset pengingat & cache lokal perangkat',
+            onTap: _processing ? () {} : _hapusDataLokal,
+          ),
+          _garis(),
+          _item(
+            ikon: Icons.restart_alt,
+            judul: 'Reset Data Keuangan',
+            sub: 'Hapus semua transaksi, budget & target di akun',
+            warna: Colors.orange.shade800,
+            onTap: _processing ? () {} : _confirmResetData,
+          ),
+          _garis(),
+          _item(
+            ikon: Icons.delete_forever_outlined,
+            judul: 'Hapus Akun',
+            sub: 'Hapus akun dan seluruh data secara permanen',
+            warna: _dangerRed,
+            onTap: _processing ? () {} : _confirmDeleteAccount,
+          ),
+
+          if (_processing) ...[
+            const SizedBox(height: 24),
+            const Center(child: CircularProgressIndicator()),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _judulBagian(String teks) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 4),
+    child: Text(teks, style: authStyle(size: 16, weight: FontWeight.w600)),
+  );
+
+  Widget _garis() => const Divider(height: 1, color: Color(0xFFE6E9EE));
+
+  Widget _item({
+    required IconData ikon,
+    required String judul,
+    required String sub,
+    required VoidCallback onTap,
+    String? nilai,
+    Color? warna,
+  }) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(vertical: 4),
+      leading: Icon(ikon, color: warna ?? warnaJudul),
+      title: Text(
+        judul,
+        style: authStyle(
+          size: 15,
+          weight: FontWeight.w600,
+          color: warna ?? warnaJudul,
         ),
       ),
+      subtitle: Text(sub, style: authStyle(size: 12, color: Colors.grey)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (nilai != null)
+            Text(nilai, style: authStyle(size: 13, color: Colors.grey)),
+          const Icon(Icons.chevron_right, color: Colors.grey),
+        ],
+      ),
+      onTap: onTap,
     );
   }
 }
 
-// =============================================================
-// Dialog Ubah Saldo Awal
-// =============================================================
+// --------------Dialog Ubah Saldo Awal----------------
 
 class _InitialBalanceDialog extends StatefulWidget {
   const _InitialBalanceDialog({required this.initial});
@@ -598,9 +617,7 @@ class _InitialBalanceDialogState extends State<_InitialBalanceDialog> {
   }
 }
 
-// =============================================================
-// Dialog Konfirmasi Hapus Akun
-// =============================================================
+// -------Dialog Konfirmasi Hapus Akun--------------
 
 class _DeleteAccountDialog extends StatefulWidget {
   const _DeleteAccountDialog({required this.requirePassword});
