@@ -91,7 +91,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _onProfileError(Object e) {
-    debugPrint('Gagal memuat profil: $e');
     if (!mounted) return;
     setState(() => _loading = false);
   }
