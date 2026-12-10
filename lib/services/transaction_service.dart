@@ -28,12 +28,11 @@ class TransactionService {
     AuthService? auth,
     NotificationService? notifications,
     BalanceService? balance,
-    ReminderService? reminder,
+    this._reminder,
   })  : _repo = repo ?? TransactionRepository(),
         _auth = auth ?? AuthService(),
         _notifications = notifications ?? NotificationService(),
-        _balance = balance ?? BalanceService(),
-        _reminder = reminder;
+        _balance = balance ?? BalanceService();
 
   final TransactionRepository _repo;
   final AuthService _auth;

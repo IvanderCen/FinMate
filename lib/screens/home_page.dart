@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -15,6 +13,8 @@ import '../services/auth_service.dart';
 import '../services/budget_service.dart';
 import '../services/saving_goal_service.dart';
 import '../services/transaction_service.dart';
+import '../utils/formatters.dart';
+import '../widgets/user_avatar.dart';
 import 'notification_page.dart';
 import 'profile_screen.dart';
 import 'target_page.dart';
@@ -169,79 +169,6 @@ class _HomePageState extends State<HomePage> {
     return name.isEmpty ? 'Pengguna' : name.split(' ').first;
   }
 
-  Uint8List? _decodePhoto() {
-    final raw = _photoBase64;
-    if (raw == null || raw.isEmpty) return null;
-    try {
-      return base64Decode(raw);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Widget _buildProfileAvatar() {
-    final bytes = _decodePhoto();
-    if (bytes != null) {
-      return CircleAvatar(
-        radius: 23,
-        backgroundColor: const Color(0xFFE8EEF6),
-        backgroundImage: MemoryImage(bytes),
-      );
-    }
-
-    final initial = _firstName.isNotEmpty ? _firstName[0].toUpperCase() : 'F';
-    return CircleAvatar(
-      radius: 23,
-      backgroundColor: navy,
-      child: Text(
-        initial,
-        style: poppins(size: 18, weight: FontWeight.w700, color: Colors.white),
-      ),
-    );
-  }
-
-  String _formatTxDate(DateTime d) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(d.year, d.month, d.day);
-    final diff = today.difference(day).inDays;
-    final time =
-        '${d.hour.toString().padLeft(2, '0')}.${d.minute.toString().padLeft(2, '0')}';
-    if (diff == 0) return 'Hari ini, $time';
-    if (diff == 1) return 'Kemarin, $time';
-    return '${_formatDate(d)}, $time';
-  }
-
-  String _thousands(num value) {
-    return value.round().toString().replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => '.',
-    );
-  }
-
-  String _formatRupiah(num value, {bool decimals = false}) {
-    final base = 'Rp ${_thousands(value)}';
-    return decimals ? '$base,00' : base;
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
-
   void _openProfile() {
     Navigator.push(
       context,
@@ -329,7 +256,19 @@ class _HomePageState extends State<HomePage> {
   Widget _buildHeader() {
     return Row(
       children: [
-        GestureDetector(onTap: _openProfile, child: _buildProfileAvatar()),
+        GestureDetector(
+          onTap: _openProfile,
+          child: UserAvatar(
+            photoBase64: _photoBase64,
+            name: _firstName,
+            radius: 23,
+            initialStyle: poppins(
+              size: 18,
+              weight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -400,7 +339,7 @@ class _HomePageState extends State<HomePage> {
                       Text(
                         _hideBalance
                             ? '••••••••'
-                            : _formatRupiah(summary.balance, decimals: true),
+                            : formatRupiah(summary.balance, decimals: true),
                         style: poppins(
                           size: 27,
                           weight: FontWeight.w700,
@@ -481,7 +420,7 @@ class _HomePageState extends State<HomePage> {
         Text(title, style: poppins(size: 11.5, color: Colors.white)),
         const SizedBox(height: 2),
         Text(
-          _hideBalance ? '••••••' : _formatRupiah(amount),
+          _hideBalance ? '••••••' : formatRupiah(amount),
           style: poppins(
             size: 15,
             weight: FontWeight.w600,
@@ -534,7 +473,7 @@ class _HomePageState extends State<HomePage> {
               )
             else ...[
               Text(
-                'Terpakai ${_formatRupiah(used)} dari ${_formatRupiah(totalLimit)}',
+                'Terpakai ${formatRupiah(used)} dari ${formatRupiah(totalLimit)}',
                 style: poppins(size: 10.5, color: Colors.black54),
               ),
               const SizedBox(height: 8),
@@ -552,8 +491,8 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: 6),
               Text(
                 over
-                    ? 'Melebihi budget ${_formatRupiah(used - totalLimit)}'
-                    : 'Sisa budget ${_formatRupiah(totalLimit - used)}',
+                    ? 'Melebihi budget ${formatRupiah(used - totalLimit)}'
+                    : 'Sisa budget ${formatRupiah(totalLimit - used)}',
                 style: poppins(
                   size: 10.5,
                   weight: FontWeight.w600,
@@ -653,9 +592,9 @@ class _HomePageState extends State<HomePage> {
     } else if (deadline == null) {
       footer = 'Tanpa batas waktu';
     } else if (remainingDays! < 0) {
-      footer = 'Batas waktu: ${_formatDate(deadline)}';
+      footer = 'Batas waktu: ${formatDateId(deadline, padDay: false)}';
     } else {
-      footer = '$remainingDays hari lagi hingga ${_formatDate(deadline)}';
+      footer = '$remainingDays hari lagi hingga ${formatDateId(deadline, padDay: false)}';
     }
 
     return InkWell(
@@ -702,7 +641,7 @@ class _HomePageState extends State<HomePage> {
             Transform.translate(
               offset: const Offset(0, -6),
               child: Text(
-                '${_formatRupiah(target.currentAmount)} / ${_formatRupiah(target.targetAmount)}',
+                '${formatRupiah(target.currentAmount)} / ${formatRupiah(target.targetAmount)}',
                 style: poppins(size: 12),
               ),
             ),
@@ -748,14 +687,14 @@ class _HomePageState extends State<HomePage> {
                   style: poppins(size: 13, height: 1.5),
                 ),
                 Text(
-                  _formatTxDate(t.createdAt),
+                  formatTransactionTime(t.createdAt),
                   style: poppins(size: 12, height: 1.5),
                 ),
               ],
             ),
           ),
           Text(
-            '${income ? '+' : '-'} ${_formatRupiah(t.amount)}',
+            '${income ? '+' : '-'} ${formatRupiah(t.amount)}',
             style: poppins(
               size: 17,
               weight: FontWeight.w600,

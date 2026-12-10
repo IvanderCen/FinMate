@@ -1,28 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../models/saving_goal.dart';
 import '../models/saving_log.dart';
 import '../services/auth_service.dart';
 import '../services/saving_goal_service.dart';
+import '../utils/formatters.dart';
 import '../widgets/status_popup.dart';
-
-const Color targetNavy = Color(0xFF153354);
-const Color targetBlue = Color(0xFF4F8BFF);
-const Color targetBackground = Color(0xFFF4F6FB);
-const Color targetSky = Color(0xFF1E9FE0);
-const Color targetGreen = Color(0xFF3CFF3C);
-
-TextStyle _poppins({
-  double size = 12,
-  FontWeight weight = FontWeight.w400,
-  Color color = targetNavy,
-}) {
-  return GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
-}
+import 'target/add_savings_dialog.dart';
+import 'target/target_form_dialog.dart';
+import 'target/target_style.dart';
 
 class TargetPage extends StatefulWidget {
   const TargetPage({super.key, this.service});
@@ -73,40 +61,13 @@ class _TargetPageState extends State<TargetPage> {
     super.dispose();
   }
 
-  String formatRupiah(num value) {
-    final result = value.toInt().toString().replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => '.',
-    );
-    return 'Rp $result';
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-    return '${date.day.toString().padLeft(2, '0')} '
-        '${months[date.month - 1]} ${date.year}';
-  }
-
   Future<void> showTargetForm({SavingGoal? existing}) async {
     final isEdit = existing != null;
 
     final success = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _TargetFormDialog(service: _service, existing: existing),
+      builder: (_) => TargetFormDialog(service: _service, existing: existing),
     );
 
     if (success != true || !mounted) return;
@@ -124,7 +85,7 @@ class _TargetPageState extends State<TargetPage> {
     final added = await showDialog<int>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _AddSavingsDialog(service: _service, goal: target),
+      builder: (_) => AddSavingsDialog(service: _service, goal: target),
     );
 
     if (added == null || !mounted) return;
@@ -142,17 +103,17 @@ class _TargetPageState extends State<TargetPage> {
         return AlertDialog(
           title: Text(
             'Hapus Target?',
-            style: _poppins(size: 17, weight: FontWeight.w700),
+            style: targetPoppins(size: 17, weight: FontWeight.w700),
           ),
           content: Text(
             'Apakah kamu yakin ingin menghapus target "${target.title}"?'
             '${target.currentAmount > 0 ? '\n\nDana tabungan ${formatRupiah(target.currentAmount)} akan kembali ke saldo.' : ''}',
-            style: _poppins(),
+            style: targetPoppins(),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: Text('Batal', style: _poppins(color: Colors.grey)),
+              child: Text('Batal', style: targetPoppins(color: Colors.grey)),
             ),
             TextButton(
               onPressed: () async {
@@ -180,7 +141,7 @@ class _TargetPageState extends State<TargetPage> {
                   );
                 }
               },
-              child: Text('Hapus', style: _poppins(color: Colors.red)),
+              child: Text('Hapus', style: targetPoppins(color: Colors.red)),
             ),
           ],
         );
@@ -225,7 +186,7 @@ class _TargetPageState extends State<TargetPage> {
                 const SizedBox(height: 24),
                 Text(
                   target.title,
-                  style: _poppins(size: 22, weight: FontWeight.w700),
+                  style: targetPoppins(size: 22, weight: FontWeight.w700),
                 ),
                 const SizedBox(height: 20),
                 _detailRow(
@@ -243,7 +204,7 @@ class _TargetPageState extends State<TargetPage> {
                 ),
                 _detailRow(
                   'Batas Waktu',
-                  deadline == null ? '-' : _formatDate(deadline),
+                  deadline == null ? '-' : formatDateId(deadline),
                 ),
                 _detailRow(
                   'Sisa Waktu',
@@ -255,7 +216,7 @@ class _TargetPageState extends State<TargetPage> {
                   const SizedBox(height: 12),
                   Text(
                     'Riwayat Tabungan',
-                    style: _poppins(size: 13, weight: FontWeight.w700),
+                    style: targetPoppins(size: 13, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
                   ...goalLogs.map(_logRow),
@@ -275,7 +236,7 @@ class _TargetPageState extends State<TargetPage> {
                         },
                         child: Text(
                           'Edit',
-                          style: _poppins(color: Colors.white),
+                          style: targetPoppins(color: Colors.white),
                         ),
                       ),
                     ),
@@ -292,7 +253,7 @@ class _TargetPageState extends State<TargetPage> {
                         },
                         child: Text(
                           'Hapus',
-                          style: _poppins(color: Colors.white),
+                          style: targetPoppins(color: Colors.white),
                         ),
                       ),
                     ),
@@ -331,18 +292,18 @@ class _TargetPageState extends State<TargetPage> {
               children: [
                 Text(
                   _logLabel(l),
-                  style: _poppins(size: 12, weight: FontWeight.w500),
+                  style: targetPoppins(size: 12, weight: FontWeight.w500),
                 ),
                 Text(
-                  _formatDate(l.createdAt),
-                  style: _poppins(size: 10, color: Colors.grey),
+                  formatDateId(l.createdAt),
+                  style: targetPoppins(size: 10, color: Colors.grey),
                 ),
               ],
             ),
           ),
           Text(
             '${l.toGoal ? '+' : '-'} ${formatRupiah(l.amount.abs())}',
-            style: _poppins(
+            style: targetPoppins(
               size: 12,
               weight: FontWeight.w600,
               color: l.toGoal ? const Color(0xFF087A18) : Colors.red,
@@ -359,9 +320,9 @@ class _TargetPageState extends State<TargetPage> {
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: _poppins(color: Colors.black)),
+            child: Text(label, style: targetPoppins(color: Colors.black)),
           ),
-          Text(value, style: _poppins(weight: FontWeight.w600)),
+          Text(value, style: targetPoppins(weight: FontWeight.w600)),
         ],
       ),
     );
@@ -407,7 +368,7 @@ class _TargetPageState extends State<TargetPage> {
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           child: Text(
                             'Semua target sudah tercapai. Hebat!',
-                            style: _poppins(color: Colors.grey),
+                            style: targetPoppins(color: Colors.grey),
                           ),
                         )
                       else
@@ -437,10 +398,10 @@ class _TargetPageState extends State<TargetPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Target', style: _poppins(size: 26, weight: FontWeight.w700)),
+            Text('Target', style: targetPoppins(size: 26, weight: FontWeight.w700)),
             Text(
               'Wujudkan impianmu satu per satu!',
-              style: _poppins(size: 12, color: Colors.grey),
+              style: targetPoppins(size: 12, color: Colors.grey),
             ),
           ],
         ),
@@ -452,8 +413,8 @@ class _TargetPageState extends State<TargetPage> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: _poppins(size: 17, weight: FontWeight.w600)),
-        if (trailing != null) trailing,
+        Text(title, style: targetPoppins(size: 17, weight: FontWeight.w600)),
+        ?trailing,
       ],
     );
   }
@@ -477,7 +438,7 @@ class _TargetPageState extends State<TargetPage> {
               child: const Icon(Icons.add, size: 17, color: targetNavy),
             ),
             const SizedBox(width: 8),
-            Text('Target Baru', style: _poppins(size: 11)),
+            Text('Target Baru', style: targetPoppins(size: 11)),
           ],
         ),
       ),
@@ -511,12 +472,12 @@ class _TargetPageState extends State<TargetPage> {
         children: [
           Text(
             'Total Tabungan Terkumpul',
-            style: _poppins(size: 13, color: Colors.white70),
+            style: targetPoppins(size: 13, color: Colors.white70),
           ),
           const SizedBox(height: 4),
           Text(
             formatRupiah(totalSaved),
-            style: _poppins(
+            style: targetPoppins(
               size: 26,
               weight: FontWeight.w700,
               color: Colors.white,
@@ -528,11 +489,11 @@ class _TargetPageState extends State<TargetPage> {
             children: [
               Text(
                 'Progress keseluruhan',
-                style: _poppins(size: 12, color: Colors.white70),
+                style: targetPoppins(size: 12, color: Colors.white70),
               ),
               Text(
                 '${(progress * 100).toStringAsFixed(0)}%',
-                style: _poppins(
+                style: targetPoppins(
                   size: 13,
                   weight: FontWeight.w600,
                   color: Colors.white,
@@ -545,7 +506,7 @@ class _TargetPageState extends State<TargetPage> {
           const SizedBox(height: 12),
           Text(
             'Dari total target ${formatRupiah(totalGoal)}',
-            style: _poppins(size: 12, color: Colors.white70),
+            style: targetPoppins(size: 12, color: Colors.white70),
           ),
         ],
       ),
@@ -571,10 +532,10 @@ class _TargetPageState extends State<TargetPage> {
     final completedAt = target.completedAt;
 
     final footer = completed
-        ? 'Selesai : ${completedAt == null ? '-' : _formatDate(completedAt)}'
+        ? 'Selesai : ${completedAt == null ? '-' : formatDateId(completedAt)}'
         : (deadline == null
               ? 'Tanpa batas waktu'
-              : 'Batas waktu : ${_formatDate(deadline)}');
+              : 'Batas waktu : ${formatDateId(deadline)}');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -603,7 +564,7 @@ class _TargetPageState extends State<TargetPage> {
                   target.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _poppins(
+                  style: targetPoppins(
                     size: 17,
                     weight: FontWeight.w600,
                     color: Colors.white,
@@ -619,7 +580,7 @@ class _TargetPageState extends State<TargetPage> {
                     children: [
                       Text(
                         'Detail',
-                        style: _poppins(size: 12, color: Colors.white),
+                        style: targetPoppins(size: 12, color: Colors.white),
                       ),
                       const SizedBox(width: 6),
                       const Icon(
@@ -640,12 +601,12 @@ class _TargetPageState extends State<TargetPage> {
               Expanded(
                 child: Text(
                   '${formatRupiah(target.currentAmount)} / ${formatRupiah(target.targetAmount)}',
-                  style: _poppins(size: 12, color: Colors.white),
+                  style: targetPoppins(size: 12, color: Colors.white),
                 ),
               ),
               Text(
                 '${(target.progress * 100).toStringAsFixed(0)} %',
-                style: _poppins(
+                style: targetPoppins(
                   size: 12,
                   weight: FontWeight.w500,
                   color: Colors.white,
@@ -661,7 +622,7 @@ class _TargetPageState extends State<TargetPage> {
               Expanded(
                 child: Text(
                   footer,
-                  style: _poppins(size: 9, color: Colors.white),
+                  style: targetPoppins(size: 9, color: Colors.white),
                 ),
               ),
               if (!completed)
@@ -684,7 +645,7 @@ class _TargetPageState extends State<TargetPage> {
                         const SizedBox(width: 4),
                         Text(
                           'Tambah Tabungan',
-                          style: _poppins(size: 10, weight: FontWeight.w600),
+                          style: targetPoppins(size: 10, weight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -711,379 +672,16 @@ class _TargetPageState extends State<TargetPage> {
           const SizedBox(height: 12),
           Text(
             'Belum Ada Target Tabungan',
-            style: _poppins(weight: FontWeight.w600),
+            style: targetPoppins(weight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(
             'Tambahkan target pertamamu dan mulai menabung!',
             textAlign: TextAlign.center,
-            style: _poppins(size: 12, color: Colors.grey),
+            style: targetPoppins(size: 12, color: Colors.grey),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _TargetFormDialog extends StatefulWidget {
-  const _TargetFormDialog({required this.service, this.existing});
-
-  final SavingGoalService service;
-  final SavingGoal? existing;
-
-  @override
-  State<_TargetFormDialog> createState() => _TargetFormDialogState();
-}
-
-class _TargetFormDialogState extends State<_TargetFormDialog> {
-  late final TextEditingController _nameController;
-  late final TextEditingController _goalController;
-  late final TextEditingController _savedController;
-  late DateTime _selectedDate;
-  bool _saving = false;
-
-  bool get _isEdit => widget.existing != null;
-
-  @override
-  void initState() {
-    super.initState();
-    final e = widget.existing;
-    _nameController = TextEditingController(text: e?.title ?? '');
-    _goalController = TextEditingController(
-      text: e == null ? '' : e.targetAmount.toString(),
-    );
-    _savedController = TextEditingController(
-      text: e == null ? '0' : e.currentAmount.toString(),
-    );
-    _selectedDate = e?.deadline ?? DateTime.now().add(const Duration(days: 90));
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _goalController.dispose();
-    _savedController.dispose();
-    super.dispose();
-  }
-
-  InputDecoration _deco(String label, IconData icon, {String? hint}) {
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      prefixIcon: Icon(icon),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-    return '${date.day.toString().padLeft(2, '0')} '
-        '${months[date.month - 1]} ${date.year}';
-  }
-
-  Future<void> _pickDate() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2035),
-    );
-    if (date != null && mounted) {
-      setState(() => _selectedDate = date);
-    }
-  }
-
-  Future<void> _showError(String message) {
-    return StatusPopup.showError(
-      context,
-      title: _isEdit ? 'Gagal Memperbarui' : 'Gagal Menyimpan',
-      message: message,
-    );
-  }
-
-  Future<void> _submit() async {
-    if (_saving) return;
-    setState(() => _saving = true);
-
-    final name = _nameController.text;
-    final goal = int.tryParse(_goalController.text) ?? 0;
-    final saved = int.tryParse(_savedController.text) ?? 0;
-
-    try {
-      final existing = widget.existing;
-      if (existing == null) {
-        await widget.service.addGoal(
-          title: name,
-          targetAmount: goal,
-          currentAmount: saved,
-          deadline: _selectedDate,
-        );
-      } else {
-        await widget.service.updateGoal(
-          existing,
-          title: name,
-          targetAmount: goal,
-          currentAmount: saved,
-          deadline: _selectedDate,
-        );
-      }
-
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } on AppException catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      await _showError(e.message);
-    } catch (e) {
-      debugPrint('Gagal menyimpan target: $e');
-      if (!mounted) return;
-      setState(() => _saving = false);
-      await _showError('Data target belum berhasil disimpan.');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: Colors.white,
-      title: Text(
-        _isEdit ? 'Edit Target Tabungan' : 'Tambah Target Tabungan',
-        style: _poppins(size: 17, weight: FontWeight.w700),
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _nameController,
-              decoration: _deco(
-                'Nama Target',
-                Icons.flag_outlined,
-                hint: 'Contoh: Beli Laptop',
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _goalController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: _deco(
-                'Nominal Target (Rp)',
-                Icons.payments_outlined,
-                hint: 'Contoh: 10000000',
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _savedController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: _deco(
-                'Tabungan Terkumpul (Rp)',
-                Icons.savings_outlined,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: targetBackground,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Tanggal Target',
-                    style: _poppins(weight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(_formatDate(_selectedDate), style: _poppins()),
-                  TextButton.icon(
-                    onPressed: _saving ? null : _pickDate,
-                    icon: const Icon(Icons.calendar_month),
-                    label: Text(
-                      _isEdit ? 'Ubah Tanggal' : 'Pilih Tanggal',
-                      style: _poppins(color: targetBlue),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: Text('Batal', style: _poppins(color: Colors.grey)),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: targetBlue,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: _saving ? null : _submit,
-          child: Text(
-            _saving
-                ? 'Menyimpan...'
-                : (_isEdit ? 'Simpan Perubahan' : 'Simpan'),
-            style: _poppins(color: Colors.white),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Dialog "Tambah Tabungan". Mengembalikan nominal yang ditabung (int) bila
-/// berhasil, atau null bila dibatalkan. Controller dimiliki State ini.
-class _AddSavingsDialog extends StatefulWidget {
-  const _AddSavingsDialog({required this.service, required this.goal});
-
-  final SavingGoalService service;
-  final SavingGoal goal;
-
-  @override
-  State<_AddSavingsDialog> createState() => _AddSavingsDialogState();
-}
-
-class _AddSavingsDialogState extends State<_AddSavingsDialog> {
-  final _controller = TextEditingController();
-  bool _saving = false;
-
-  int get _remaining => widget.goal.targetAmount - widget.goal.currentAmount;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  String _rupiah(num value) {
-    final digits = value.toInt().toString().replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => '.',
-    );
-    return 'Rp $digits';
-  }
-
-  Future<void> _showError(String message) {
-    return StatusPopup.showError(
-      context,
-      title: 'Gagal Menabung',
-      message: message,
-    );
-  }
-
-  Future<void> _submit() async {
-    if (_saving) return;
-    final amount = int.tryParse(_controller.text.trim()) ?? 0;
-    setState(() => _saving = true);
-    try {
-      await widget.service.addSavings(widget.goal, amount: amount);
-      if (!mounted) return;
-      Navigator.of(context).pop(amount);
-    } on AppException catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      await _showError(e.message);
-    } catch (e) {
-      debugPrint('Gagal menambah tabungan: $e');
-      if (!mounted) return;
-      setState(() => _saving = false);
-      await _showError('Tabungan belum berhasil disimpan.');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: Colors.white,
-      title: Text(
-        'Tambah Tabungan',
-        style: _poppins(size: 17, weight: FontWeight.w700),
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.goal.title,
-              style: _poppins(size: 14, weight: FontWeight.w600),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Sisa target ${_rupiah(_remaining)}',
-              style: _poppins(size: 11.5, color: Colors.black54),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _controller,
-              autofocus: true,
-              enabled: !_saving,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: 'Nominal Tabungan (Rp)',
-                prefixIcon: const Icon(Icons.savings_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _saving
-                    ? null
-                    : () => _controller.text = _remaining.toString(),
-                child: Text(
-                  'Penuhi sisa target',
-                  style: _poppins(size: 11.5, color: targetBlue),
-                ),
-              ),
-            ),
-            Text(
-              'Uang diambil dari Saldo Tersisa dan tidak dihitung sebagai '
-              'pengeluaran.',
-              style: _poppins(size: 10.5, color: Colors.black54),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: Text('Batal', style: _poppins(color: Colors.grey)),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: targetBlue,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: _saving ? null : _submit,
-          child: Text(
-            _saving ? 'Menyimpan...' : 'Simpan',
-            style: _poppins(color: Colors.white),
-          ),
-        ),
-      ],
     );
   }
 }
