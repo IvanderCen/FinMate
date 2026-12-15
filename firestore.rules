@@ -2,76 +2,83 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Fungsi bantu
+    function masuk() {
+      return request.auth != null;
+    }
+    // Data milik pengguna yang sedang login
+    function milikku(data) {
+      return masuk() && data.user_id == request.auth.uid;
+    }
+    function admin() {
+      return masuk() && request.auth.token.admin == true;
+    }
+
     // users/{uid}: pemilik akun & akses baca untuk admin
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-      allow read: if request.auth != null && request.auth.token.admin == true;
+      allow read, write: if masuk() && request.auth.uid == uid;
+      allow read: if admin();
     }
 
     match /device/{id} {
-      allow create: if request.auth != null
-          && request.resource.data.user_id == request.auth.uid;
-      allow read, update, delete: if request.auth != null
-          && resource.data.user_id == request.auth.uid;
+      allow create: if milikku(request.resource.data);
+      allow read, delete: if milikku(resource.data);
+      // user_id tidak boleh dialihkan ke pengguna lain
+      allow update: if milikku(resource.data) && milikku(request.resource.data);
     }
 
     // kategori: hanya milik user yang login
     match /kategori/{id} {
-      allow create: if request.auth != null
-          && request.resource.data.user_id == request.auth.uid;
-      allow read, update, delete: if request.auth != null
-          && resource.data.user_id == request.auth.uid;
+      allow create: if milikku(request.resource.data);
+      allow read, delete: if milikku(resource.data);
+      allow update: if milikku(resource.data) && milikku(request.resource.data);
     }
 
-    // transaksi: hanya milik user yang login, nominal harus lebih dari 0
+    // transaksi: hanya milik user yang login, nominal bilangan bulat > 0
+    // (berlaku saat dibuat DAN saat diubah)
     match /transaksi/{id} {
-      allow create: if request.auth != null
-          && request.resource.data.user_id == request.auth.uid
+      allow create: if milikku(request.resource.data)
           && request.resource.data.amount is int
           && request.resource.data.amount > 0;
-      allow read, update, delete: if request.auth != null
-          && resource.data.user_id == request.auth.uid;
+      allow read, delete: if milikku(resource.data);
+      allow update: if milikku(resource.data)
+          && milikku(request.resource.data)
+          && request.resource.data.amount is int
+          && request.resource.data.amount > 0;
     }
 
     match /budget/{id} {
-      allow create: if request.auth != null
-          && request.resource.data.user_id == request.auth.uid;
-      allow read, update, delete: if request.auth != null
-          && resource.data.user_id == request.auth.uid;
+      allow create: if milikku(request.resource.data);
+      allow read, delete: if milikku(resource.data);
+      allow update: if milikku(resource.data) && milikku(request.resource.data);
     }
 
     match /saving_goal/{id} {
-      allow create: if request.auth != null
-          && request.resource.data.user_id == request.auth.uid;
-      allow read, update, delete: if request.auth != null
-          && resource.data.user_id == request.auth.uid;
+      allow create: if milikku(request.resource.data);
+      allow read, delete: if milikku(resource.data);
+      allow update: if milikku(resource.data) && milikku(request.resource.data);
     }
 
     match /notifikasi/{id} {
-      allow get: if request.auth != null
+      allow get: if masuk()
           && (resource == null || resource.data.user_id == request.auth.uid);
-      allow list: if request.auth != null
-          && resource.data.user_id == request.auth.uid;
-      allow create, update: if request.auth != null
-          && request.resource.data.user_id == request.auth.uid;
-      allow delete: if request.auth != null
-          && resource.data.user_id == request.auth.uid;
+      allow list: if milikku(resource.data);
+      allow create: if milikku(request.resource.data);
+      // sebelumnya hanya data baru yang dicek, sehingga dokumen milik
+      // orang lain bisa ditimpa. Sekarang data lama juga harus milik sendiri.
+      allow update: if milikku(resource.data) && milikku(request.resource.data);
+      allow delete: if milikku(resource.data);
     }
 
     match /riwayat_tabungan/{id} {
-      allow read, delete: if request.auth != null
-          && resource.data.user_id == request.auth.uid;
-      allow create: if request.auth != null
-          && request.resource.data.user_id == request.auth.uid;
+      allow read, delete: if milikku(resource.data);
+      allow create: if milikku(request.resource.data);
     }
 
-    // pengaduan (fitur Bantuan / Kontak dari update Nisa)
+    // pengaduan (fitur Bantuan / Kontak)
     match /pengaduan/{id} {
-      allow create: if request.auth != null
-          && request.resource.data.user_id == request.auth.uid;
-      allow read: if request.auth != null
-          && (resource.data.user_id == request.auth.uid
-              || request.auth.token.admin == true);
+      allow create: if milikku(request.resource.data);
+      allow read: if milikku(resource.data) || admin();
     }
   }
 }
