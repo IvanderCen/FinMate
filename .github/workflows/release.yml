@@ -1,0 +1,65 @@
+name: Release APK
+
+# Jalan otomatis saat tag versi didorong, contoh: v1.0.0-rc1
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write   # diperlukan untuk membuat GitHub Release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Pasang Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Hanya diperlukan jika berkas ini TIDAK ada di repositori (di-.gitignore).
+      # Isi secret berupa teks base64 dari berkasnya.
+      - name: Pulihkan berkas Firebase dari secrets
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+          FIREBASE_OPTIONS_B64: ${{ secrets.FIREBASE_OPTIONS_DART_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then
+            echo "$GOOGLE_SERVICES_B64" | base64 -d > android/app/google-services.json
+          fi
+          if [ -n "$FIREBASE_OPTIONS_B64" ]; then
+            echo "$FIREBASE_OPTIONS_B64" | base64 -d > lib/firebase_options.dart
+          fi
+
+      - name: Pasang dependensi
+        run: flutter pub get
+
+      - name: Analisis statis
+        run: flutter analyze
+
+      - name: Jalankan test
+        run: flutter test
+
+      - name: Build APK rilis
+        run: flutter build apk --release
+
+      - name: Ganti nama APK sesuai versi
+        run: cp build/app/outputs/flutter-apk/app-release.apk "FinMate-${{ github.ref_name }}.apk"
+
+      - name: Buat GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: FinMate-${{ github.ref_name }}.apk
+          prerelease: ${{ contains(github.ref_name, 'rc') }}
+          generate_release_notes: true
