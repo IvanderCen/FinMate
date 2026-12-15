@@ -37,10 +37,13 @@ class CategoryModel {
         'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
       };
 
-  factory CategoryModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
+  factory CategoryModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      CategoryModel.fromMap(doc.id, doc.data() ?? {});
+
+  /// Dipisah dari [fromDoc] agar bisa diuji tanpa DocumentSnapshot.
+  factory CategoryModel.fromMap(String id, Map<String, dynamic> d) {
     return CategoryModel(
-      id: doc.id,
+      id: id,
       userId: d['user_id'] as String? ?? '',
       name: d['name'] as String? ?? '',
       type: TransactionType.values.byName(d['type'] as String? ?? 'expense'),

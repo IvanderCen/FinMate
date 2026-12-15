@@ -10,7 +10,17 @@ const Color _blue = Color(0xFF4F8BFF);
 
 /// Mengatur jenis notifikasi yang aktif dan jam pengingat harian.
 class NotificationSettingsPage extends StatefulWidget {
-  const NotificationSettingsPage({super.key});
+  const NotificationSettingsPage({
+    super.key,
+    this.service,
+    this.auth,
+    this.reminder,
+  });
+
+  /// Opsional, untuk pengujian. Bila null dipakai implementasi sungguhan.
+  final NotificationSettingsService? service;
+  final AuthService? auth;
+  final ReminderService? reminder;
 
   @override
   State<NotificationSettingsPage> createState() =>
@@ -18,7 +28,11 @@ class NotificationSettingsPage extends StatefulWidget {
 }
 
 class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
-  final _service = NotificationSettingsService();
+  late final NotificationSettingsService _service =
+      widget.service ?? NotificationSettingsService();
+  late final AuthService _auth = widget.auth ?? AuthService();
+  late final ReminderService _reminder =
+      widget.reminder ?? ReminderService();
   NotificationSettings? _settings;
 
   @override
@@ -28,7 +42,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   }
 
   Future<void> _load() async {
-    final s = await _service.load(AuthService().uid);
+    final s = await _service.load(_auth.uid);
     if (!mounted) return;
     setState(() => _settings = s);
   }
@@ -37,8 +51,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   Future<void> _update(NotificationSettings s) async {
     setState(() => _settings = s);
     try {
-      await _service.save(AuthService().uid, s);
-      await ReminderService().sync();
+      await _service.save(_auth.uid, s);
+      await _reminder.sync();
     } catch (e) {
       debugPrint('Gagal menyimpan pengaturan notifikasi: $e');
     }

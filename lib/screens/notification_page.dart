@@ -6,6 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/notification_model.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
+import '../services/notification_settings_service.dart';
+import '../services/reminder_service.dart';
+import '../widgets/status_popup.dart';
 import 'notification_settings_page.dart';
 
 const Color notificationNavy = Color(0xFF153354);
@@ -31,14 +34,27 @@ class NotificationItem {
 }
 
 class NotificationPage extends StatefulWidget {
-  const NotificationPage({super.key});
+  const NotificationPage({
+    super.key,
+    this.service,
+    this.auth,
+    this.settingsService,
+    this.reminder,
+  });
+
+  /// Opsional, untuk pengujian. Bila null dipakai implementasi sungguhan.
+  final NotificationService? service;
+  final AuthService? auth;
+  final NotificationSettingsService? settingsService;
+  final ReminderService? reminder;
 
   @override
   State<NotificationPage> createState() => _NotificationPageState();
 }
 
 class _NotificationPageState extends State<NotificationPage> {
-  final _service = NotificationService();
+  late final NotificationService _service =
+      widget.service ?? NotificationService();
   StreamSubscription<List<NotificationModel>>? _sub;
 
   List<NotificationModel> _items = [];
@@ -46,11 +62,21 @@ class _NotificationPageState extends State<NotificationPage> {
   bool _isLoading = true;
 
   static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
   ];
 
-  String get _readKey => 'finmate_notif_last_read_${AuthService().uid}';
+  String get _readKey => 'finmate_notif_last_read_${(widget.auth ?? AuthService()).uid}';
 
   @override
   void initState() {
@@ -84,8 +110,9 @@ class _NotificationPageState extends State<NotificationPage> {
       final millis = prefs.getInt(_readKey);
       if (!mounted) return;
       setState(() {
-        _lastReadAt =
-            millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
+        _lastReadAt = millis == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(millis);
       });
     } catch (e) {
       debugPrint('Gagal membaca status notifikasi: $e');
@@ -106,16 +133,18 @@ class _NotificationPageState extends State<NotificationPage> {
       if (!mounted) return;
       setState(() => _lastReadAt = now);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Semua notifikasi sudah dibaca.'),
-          duration: Duration(seconds: 2),
-        ),
+      await StatusPopup.showSuccess(
+        context,
+        title: 'Semua Dibaca!',
+        message: 'Semua notifikasi sudah ditandai sebagai dibaca.',
       );
     } catch (e) {
+      debugPrint('Gagal menyimpan status notifikasi: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Status notifikasi gagal disimpan.')),
+      await StatusPopup.showError(
+        context,
+        title: 'Gagal Memperbarui',
+        message: 'Status notifikasi gagal disimpan.',
       );
     }
   }
@@ -197,15 +226,15 @@ class _NotificationPageState extends State<NotificationPage> {
                           ),
                         )
                       : _items.isEmpty
-                          ? _buildEmptyState()
-                          : ListView(
-                              padding: const EdgeInsets.all(20),
-                              children: [
-                                ..._section('Hari Ini', today),
-                                ..._section('Kemarin', yesterday),
-                                ..._section('Sebelumnya', older),
-                              ],
-                            ),
+                      ? _buildEmptyState()
+                      : ListView(
+                          padding: const EdgeInsets.all(20),
+                          children: [
+                            ..._section('Hari Ini', today),
+                            ..._section('Kemarin', yesterday),
+                            ..._section('Sebelumnya', older),
+                          ],
+                        ),
                 ),
               ],
             ),
@@ -245,18 +274,12 @@ class _NotificationPageState extends State<NotificationPage> {
 
   Widget _buildHeader(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 16,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       child: Row(
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(
-              Icons.arrow_back,
-              color: notificationNavy,
-            ),
+            icon: const Icon(Icons.arrow_back, color: notificationNavy),
           ),
           const Expanded(
             child: Text(
@@ -274,25 +297,21 @@ class _NotificationPageState extends State<NotificationPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => const NotificationSettingsPage(),
+                  builder: (_) => NotificationSettingsPage(
+                    service: widget.settingsService,
+                    auth: widget.auth,
+                    reminder: widget.reminder,
+                  ),
                 ),
               );
             },
-            icon: const Icon(
-              Icons.settings_outlined,
-              color: notificationNavy,
-            ),
+            icon: const Icon(Icons.settings_outlined, color: notificationNavy),
           ),
           TextButton(
-            onPressed: _isLoading || _allRead
-                ? null
-                : _markAllAsRead,
+            onPressed: _isLoading || _allRead ? null : _markAllAsRead,
             child: Text(
               _allRead ? 'Sudah dibaca' : 'Baca semua',
-              style: const TextStyle(
-                color: notificationBlue,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: notificationBlue, fontSize: 12),
             ),
           ),
         ],
@@ -324,9 +343,7 @@ class _NotificationPageState extends State<NotificationPage> {
         color: unread ? const Color(0xFFEEF4FF) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: unread
-              ? const Color(0xFFDCE8FF)
-              : const Color(0xFFF0F0F0),
+          color: unread ? const Color(0xFFDCE8FF) : const Color(0xFFF0F0F0),
         ),
       ),
       child: Row(
@@ -339,11 +356,7 @@ class _NotificationPageState extends State<NotificationPage> {
               color: notification.color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(
-              notification.icon,
-              color: notification.color,
-              size: 23,
-            ),
+            child: Icon(notification.icon, color: notification.color, size: 23),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -385,10 +398,7 @@ class _NotificationPageState extends State<NotificationPage> {
                 const SizedBox(height: 8),
                 Text(
                   notification.time,
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontSize: 10,
-                  ),
+                  style: const TextStyle(color: Colors.grey, fontSize: 10),
                 ),
               ],
             ),
@@ -396,5 +406,5 @@ class _NotificationPageState extends State<NotificationPage> {
         ],
       ),
     );
-   }
+  }
 }

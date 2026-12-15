@@ -28,6 +28,7 @@ class TransactionService {
     AuthService? auth,
     NotificationService? notifications,
     BalanceService? balance,
+    this._reminder,
   })  : _repo = repo ?? TransactionRepository(),
         _auth = auth ?? AuthService(),
         _notifications = notifications ?? NotificationService(),
@@ -37,6 +38,9 @@ class TransactionService {
   final AuthService _auth;
   final NotificationService _notifications;
   final BalanceService _balance;
+
+  /// Dibuat saat dibutuhkan (butuh Firebase) kecuali disuntikkan oleh test.
+  final ReminderService? _reminder;
 
   /// Batas tunggu penulisan. Saat offline, Firestore menyimpan ke cache lokal
   /// dan baru dikonfirmasi server ketika online,
@@ -55,7 +59,7 @@ class TransactionService {
 
   /// Pengingat "lupa mencatat" dihitung ulang setelah data transaksi berubah.
   void _syncReminder() {
-    unawaited(ReminderService().sync().catchError((Object e) {
+    unawaited((_reminder ?? ReminderService()).sync().catchError((Object e) {
       debugPrint('Gagal memperbarui pengingat: $e');
     }));
   }

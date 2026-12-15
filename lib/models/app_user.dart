@@ -48,10 +48,13 @@ class AppUser {
             updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
       };
 
-  factory AppUser.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
+  factory AppUser.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      AppUser.fromMap(doc.id, doc.data() ?? {});
+
+  /// Dipisah dari [fromDoc] agar bisa diuji tanpa DocumentSnapshot.
+  factory AppUser.fromMap(String id, Map<String, dynamic> d) {
     return AppUser(
-      id: doc.id,
+      id: id,
       profil: d['profil'] as String?,
       name: d['name'] as String? ?? '',
       email: d['email'] as String? ?? '',

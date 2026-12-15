@@ -35,10 +35,13 @@ class NotificationModel {
         'date': Timestamp.fromDate(date),
       };
 
-  factory NotificationModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
+  factory NotificationModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      NotificationModel.fromMap(doc.id, doc.data() ?? {});
+
+  /// Dipisah dari [fromDoc] agar bisa diuji tanpa DocumentSnapshot.
+  factory NotificationModel.fromMap(String id, Map<String, dynamic> d) {
     return NotificationModel(
-      id: doc.id,
+      id: id,
       userId: d['user_id'] as String? ?? '',
       title: d['title'] as String? ?? '',
       message: d['message'] as String? ?? '',

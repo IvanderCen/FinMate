@@ -41,15 +41,18 @@ class SavingLog {
         'create_at': Timestamp.fromDate(createdAt),
       };
 
-  factory SavingLog.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
+  factory SavingLog.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      SavingLog.fromMap(doc.id, doc.data() ?? {});
+
+  /// Dipisah dari [fromDoc] agar bisa diuji tanpa DocumentSnapshot.
+  factory SavingLog.fromMap(String id, Map<String, dynamic> d) {
     final kindName = d['kind'] as String?;
     var kind = SavingLogKind.deposit;
     for (final k in SavingLogKind.values) {
       if (k.name == kindName) kind = k;
     }
     return SavingLog(
-      id: doc.id,
+      id: id,
       userId: d['user_id'] as String? ?? '',
       goalId: d['goal_id'] as String? ?? '',
       goalTitle: d['goal_title'] as String? ?? 'Target Tabungan',

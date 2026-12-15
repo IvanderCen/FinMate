@@ -1,9 +1,14 @@
-import 'package:flutter/material.dart';
 import 'package:finmate/services/auth_service.dart';
 import 'package:finmate/widgets/form_widgets.dart';
+import 'package:flutter/material.dart';
+
+import '../widgets/status_popup.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({super.key, this.auth});
+
+  /// Opsional: dipakai test untuk menyuntikkan service palsu.
+  final AuthService? auth;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -15,24 +20,42 @@ class _RegisterPageState extends State<RegisterPage> {
   final passwordController = TextEditingController();
   final konfirmasiController = TextEditingController();
 
-  final _auth = AuthService();
+  late final AuthService _auth = widget.auth ?? AuthService();
   bool _loading = false;
 
   Future<void> prosesDaftar() async {
+    if (_loading) return;
     setState(() => _loading = true);
     try {
+      final nama = namaController.text.trim();
       await _auth.register(
-        name: namaController.text,
+        name: nama,
         email: emailController.text,
         password: passwordController.text,
         confirmPassword: konfirmasiController.text,
       );
       if (!mounted) return;
+      await StatusPopup.showSuccess(
+        context,
+        title: 'Pendaftaran Berhasil!',
+        message: 'Akun atas nama "$nama" berhasil dibuat.',
+      );
+      if (!mounted) return;
       Navigator.of(context).popUntil((route) => route.isFirst);
     } on AppException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
+      await StatusPopup.showError(
+        context,
+        title: 'Pendaftaran Gagal',
+        message: e.message,
+      );
+    } catch (e) {
+      debugPrint('Gagal mendaftar: $e');
+      if (!mounted) return;
+      await StatusPopup.showError(
+        context,
+        title: 'Pendaftaran Gagal',
+        message: 'Terjadi kesalahan saat mendaftarkan akun. Coba lagi.',
       );
     } finally {
       if (mounted) setState(() => _loading = false);

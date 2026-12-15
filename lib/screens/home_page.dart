@@ -1,6 +1,8 @@
 import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/app_user.dart';
@@ -11,7 +13,8 @@ import '../services/auth_service.dart';
 import '../services/budget_service.dart';
 import '../services/saving_goal_service.dart';
 import '../services/transaction_service.dart';
-import '../services/user_service.dart';
+import '../utils/formatters.dart';
+import '../widgets/user_avatar.dart';
 import 'notification_page.dart';
 import 'profile_screen.dart';
 import 'target_page.dart';
@@ -36,20 +39,29 @@ TextStyle poppins({
 }
 
 class HomePage extends StatefulWidget {
-  /// Dipanggil saat "Lihat Semuanya" pada Transaksi Terakhir ditekan.
   final VoidCallback? onSeeAllTransactions;
-
-  /// Dipanggil saat kartu/tautan Target Tabungan ditekan (pindah ke tab Target).
   final VoidCallback? onSeeAllTargets;
-
-  /// Dipanggil saat kartu Budget Bulanan ditekan (pindah ke tab Analisis).
   final VoidCallback? onOpenBudget;
+
+  /// Opsional, untuk pengujian. Bila null dipakai implementasi sungguhan.
+  final AuthService? authService;
+  final TransactionService? transactionService;
+  final SavingGoalService? goalService;
+  final BudgetService? budgetService;
+
+  /// Aliran foto profil (base64). Bila null, dibaca dari Firestore.
+  final Stream<String?>? photoStream;
 
   const HomePage({
     super.key,
     this.onSeeAllTransactions,
     this.onSeeAllTargets,
     this.onOpenBudget,
+    this.authService,
+    this.transactionService,
+    this.goalService,
+    this.budgetService,
+    this.photoStream,
   });
 
   @override
@@ -57,17 +69,23 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final _authService = AuthService();
-  final _transactionService = TransactionService();
-  final _goalService = SavingGoalService();
-  final _budgetService = BudgetService();
+  late final AuthService _authService = widget.authService ?? AuthService();
+  late final TransactionService _transactionService =
+      widget.transactionService ?? TransactionService();
+  late final SavingGoalService _goalService =
+      widget.goalService ?? SavingGoalService();
+  late final BudgetService _budgetService =
+      widget.budgetService ?? BudgetService();
+
   StreamSubscription<List<BudgetModel>>? _budgetSub;
   StreamSubscription<List<SavingGoal>>? _goalSub;
   StreamSubscription<List<TransactionModel>>? _txSub;
   StreamSubscription<AppUser?>? _userSub;
+  StreamSubscription? _profileSub;
 
   List<TransactionModel> _transactions = [];
   String _userName = '';
+  String? _photoBase64;
   int _initialBalance = 0;
   List<BudgetModel> _budgets = [];
 
@@ -93,30 +111,47 @@ class _HomePageState extends State<HomePage> {
       },
     );
 
-    _txSub = _transactionService.watchTransactions().listen(
-      (data) {
+    _txSub = _transactionService.watchTransactions().listen((data) {
+      if (!mounted) return;
+      setState(() => _transactions = data);
+    }, onError: (Object e) => debugPrint('Gagal memuat transaksi: $e'));
+
+    _userSub = _authService.watchCurrentUser().listen((user) {
+      if (!mounted) return;
+      setState(() {
+        _userName = user?.name ?? '';
+        _initialBalance = user?.initialBalance ?? 0;
+      });
+    }, onError: (Object e) => debugPrint('Gagal memuat user: $e'));
+
+    final injectedPhoto = widget.photoStream;
+    if (injectedPhoto != null) {
+      _profileSub = injectedPhoto.listen((photo) {
         if (!mounted) return;
-        setState(() => _transactions = data);
-      },
-      onError: (Object e) => debugPrint('Gagal memuat transaksi: $e'),
-    );
-    _userSub = _authService.watchCurrentUser().listen(
-      (user) {
-        if (!mounted) return;
-        setState(() {
-          _userName = user?.name ?? '';
-          _initialBalance = user?.initialBalance ?? 0;
-        });
-      },
-      onError: (Object e) => debugPrint('Gagal memuat user: $e'),
-    );
-    _budgetSub = _budgetService.watchBudgets(DateTime.now()).listen(
-      (data) {
-        if (!mounted) return;
-        setState(() => _budgets = data);
-      },
-      onError: (Object e) => debugPrint('Gagal memuat budget: $e'),
-    );
+        setState(() => _photoBase64 = photo);
+      }, onError: (Object e) => debugPrint('Gagal memuat foto profil: $e'));
+    }
+
+    final uid = injectedPhoto != null
+        ? null
+        : FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null && uid.isNotEmpty) {
+      _profileSub = FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .snapshots()
+          .listen((doc) {
+            if (!mounted) return;
+            setState(() {
+              _photoBase64 = doc.data()?['photoBase64'] as String?;
+            });
+          }, onError: (Object e) => debugPrint('Gagal memuat foto profil: $e'));
+    }
+
+    _budgetSub = _budgetService.watchBudgets(DateTime.now()).listen((data) {
+      if (!mounted) return;
+      setState(() => _budgets = data);
+    }, onError: (Object e) => debugPrint('Gagal memuat budget: $e'));
   }
 
   @override
@@ -124,6 +159,7 @@ class _HomePageState extends State<HomePage> {
     _goalSub?.cancel();
     _txSub?.cancel();
     _userSub?.cancel();
+    _profileSub?.cancel();
     _budgetSub?.cancel();
     super.dispose();
   }
@@ -131,38 +167,6 @@ class _HomePageState extends State<HomePage> {
   String get _firstName {
     final name = _userName.trim();
     return name.isEmpty ? 'Pengguna' : name.split(' ').first;
-  }
-
-  String _formatTxDate(DateTime d) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(d.year, d.month, d.day);
-    final diff = today.difference(day).inDays;
-    final time =
-        '${d.hour.toString().padLeft(2, '0')}.${d.minute.toString().padLeft(2, '0')}';
-    if (diff == 0) return 'Hari ini, $time';
-    if (diff == 1) return 'Kemarin, $time';
-    return '${_formatDate(d)}, $time';
-  }
-
-  String _thousands(num value) {
-    return value.round().toString().replaceAllMapped(
-          RegExp(r'\B(?=(\d{3})+(?!\d))'),
-          (match) => '.',
-        );
-  }
-
-  String _formatRupiah(num value, {bool decimals = false}) {
-    final base = 'Rp ${_thousands(value)}';
-    return decimals ? '$base,00' : base;
-  }
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
   void _openProfile() {
@@ -181,19 +185,6 @@ class _HomePageState extends State<HomePage> {
 
   void _openBudget() => widget.onOpenBudget?.call();
 
-  Future<void> _showInitialBalanceDialog() async {
-    final saved = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => _InitialBalanceDialog(initial: _initialBalance),
-    );
-    if (saved == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saldo awal berhasil disimpan.')),
-      );
-    }
-  }
-
   void _openTargets() {
     final goToTab = widget.onSeeAllTargets;
     if (goToTab != null) {
@@ -205,7 +196,6 @@ class _HomePageState extends State<HomePage> {
       MaterialPageRoute(builder: (_) => const TargetPage()),
     );
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -219,41 +209,41 @@ class _HomePageState extends State<HomePage> {
               children: [
                 Expanded(
                   child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                      children: [
-                        _buildHeader(),
-                        const SizedBox(height: 22),
-                        _buildBalanceCard(),
-                        const SizedBox(height: 18),
-                        _buildBudgetCard(),
-                        const SizedBox(height: 26),
-                        _buildSectionHeading(
-                          'Target Tabungan',
-                          onSeeAll: _openTargets,
-                        ),
-                        const SizedBox(height: 12),
-                        _buildSavingTargetCard(),
-                        const SizedBox(height: 26),
-                        _buildSectionHeading(
-                          'Transaksi Terakhir',
-                          onSeeAll: () {
-                            final cb = widget.onSeeAllTransactions;
-                            if (cb != null) cb();
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        if (_transactions.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Text(
-                              'Belum ada transaksi.',
-                              style: poppins(size: 12, color: Colors.black54),
-                            ),
-                          )
-                        else
-                          ..._transactions.take(3).map(_buildTransaction),
-                      ],
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                    children: [
+                      _buildHeader(),
+                      const SizedBox(height: 22),
+                      _buildBalanceCard(),
+                      const SizedBox(height: 18),
+                      _buildBudgetCard(),
+                      const SizedBox(height: 26),
+                      _buildSectionHeading(
+                        'Target Tabungan',
+                        onSeeAll: _openTargets,
+                      ),
+                      const SizedBox(height: 12),
+                      _buildSavingTargetCard(),
+                      const SizedBox(height: 26),
+                      _buildSectionHeading(
+                        'Transaksi Terakhir',
+                        onSeeAll: () {
+                          final cb = widget.onSeeAllTransactions;
+                          if (cb != null) cb();
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      if (_transactions.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Text(
+                            'Belum ada transaksi.',
+                            style: poppins(size: 12, color: Colors.black54),
+                          ),
+                        )
+                      else
+                        ..._transactions.take(3).map(_buildTransaction),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -263,20 +253,20 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
   Widget _buildHeader() {
     return Row(
       children: [
         GestureDetector(
           onTap: _openProfile,
-          child: Container(
-            width: 46,
-            height: 46,
-            decoration: const BoxDecoration(
-              color: Color(0xFF9A9A9A),
-              shape: BoxShape.circle,
+          child: UserAvatar(
+            photoBase64: _photoBase64,
+            name: _firstName,
+            radius: 23,
+            initialStyle: poppins(
+              size: 18,
+              weight: FontWeight.w700,
+              color: Colors.white,
             ),
-            child: const Icon(Icons.person, color: Color(0xFFE0E0E0), size: 34),
           ),
         ),
         const SizedBox(width: 12),
@@ -304,7 +294,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
   Widget _buildBalanceCard() {
     final summary = TransactionService.summarize(
       _transactions,
@@ -327,12 +316,11 @@ class _HomePageState extends State<HomePage> {
         borderRadius: BorderRadius.circular(16),
         child: Column(
           children: [
-            // Bagian atas (gelap + efek cahaya kanan atas)
             Stack(
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(22, 20, 14, 18),
+                  padding: const EdgeInsets.fromLTRB(22, 20, 14, 20),
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       colors: [Color(0xFF15305A), Color(0xFF1C3F6E)],
@@ -345,34 +333,17 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       Text(
                         'Saldo Tersisa',
-                        style: poppins(
-                          size: 15,
-                          color: Colors.white,
-                        ),
+                        style: poppins(size: 15, color: Colors.white),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         _hideBalance
                             ? '••••••••'
-                            : _formatRupiah(summary.balance, decimals: true),
+                            : formatRupiah(summary.balance, decimals: true),
                         style: poppins(
                           size: 27,
                           weight: FontWeight.w700,
                           color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      GestureDetector(
-                        onTap: _showInitialBalanceDialog,
-                        child: Text(
-                          _initialBalance > 0
-                              ? 'Ubah saldo awal'
-                              : 'Atur saldo awal',
-                          style: poppins(size: 10.5, color: Colors.white70)
-                              .copyWith(
-                            decoration: TextDecoration.underline,
-                            decorationColor: Colors.white70,
-                          ),
                         ),
                       ),
                     ],
@@ -411,8 +382,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
-
-            // Bagian bawah (biru terang)
             Container(
               width: double.infinity,
               color: primaryBlue,
@@ -421,12 +390,18 @@ class _HomePageState extends State<HomePage> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: _balanceDetail('Pemasukan Bulan ini', summary.monthIncome),
+                      child: _balanceDetail(
+                        'Pemasukan Bulan ini',
+                        summary.monthIncome,
+                      ),
                     ),
                     Container(width: 1, color: Colors.white70),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: _balanceDetail('Pengeluaran Bulan ini', summary.monthExpense),
+                      child: _balanceDetail(
+                        'Pengeluaran Bulan ini',
+                        summary.monthExpense,
+                      ),
                     ),
                   ],
                 ),
@@ -445,7 +420,7 @@ class _HomePageState extends State<HomePage> {
         Text(title, style: poppins(size: 11.5, color: Colors.white)),
         const SizedBox(height: 2),
         Text(
-          _hideBalance ? '••••••' : _formatRupiah(amount),
+          _hideBalance ? '••••••' : formatRupiah(amount),
           style: poppins(
             size: 15,
             weight: FontWeight.w600,
@@ -456,14 +431,11 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
   Widget _buildBudgetCard() {
     final totalLimit = _budgets.fold<int>(0, (s, b) => s + b.amountLimit);
     final budgetedIds = {for (final b in _budgets) b.categoryId};
     final now = DateTime.now();
 
-    // Pengeluaran bulan ini pada kategori yang punya budget. Uang yang
-    // disisihkan ke target tabungan bukan transaksi, jadi tidak ikut dihitung.
     var used = 0;
     for (final t in _transactions) {
       if (t.isIncome) continue;
@@ -474,8 +446,9 @@ class _HomePageState extends State<HomePage> {
     }
 
     final hasBudget = totalLimit > 0;
-    final ratio =
-        hasBudget ? (used / totalLimit).clamp(0.0, 1.0).toDouble() : 0.0;
+    final ratio = hasBudget
+        ? (used / totalLimit).clamp(0.0, 1.0).toDouble()
+        : 0.0;
     final over = hasBudget && used > totalLimit;
 
     return GestureDetector(
@@ -500,7 +473,7 @@ class _HomePageState extends State<HomePage> {
               )
             else ...[
               Text(
-                'Terpakai ${_formatRupiah(used)} dari ${_formatRupiah(totalLimit)}',
+                'Terpakai ${formatRupiah(used)} dari ${formatRupiah(totalLimit)}',
                 style: poppins(size: 10.5, color: Colors.black54),
               ),
               const SizedBox(height: 8),
@@ -518,8 +491,8 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: 6),
               Text(
                 over
-                    ? 'Melebihi budget ${_formatRupiah(used - totalLimit)}'
-                    : 'Sisa budget ${_formatRupiah(totalLimit - used)}',
+                    ? 'Melebihi budget ${formatRupiah(used - totalLimit)}'
+                    : 'Sisa budget ${formatRupiah(totalLimit - used)}',
                 style: poppins(
                   size: 10.5,
                   weight: FontWeight.w600,
@@ -560,15 +533,11 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-
   Widget _buildSectionHeading(String title, {required VoidCallback onSeeAll}) {
     return Row(
       children: [
         Expanded(
-          child: Text(
-            title,
-            style: poppins(size: 17, weight: FontWeight.w600),
-          ),
+          child: Text(title, style: poppins(size: 17, weight: FontWeight.w600)),
         ),
         InkWell(
           onTap: onSeeAll,
@@ -587,7 +556,6 @@ class _HomePageState extends State<HomePage> {
       ],
     );
   }
-
 
   Widget _buildSavingTargetCard() {
     if (_isLoadingTargets) {
@@ -611,7 +579,6 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    // Tampilkan target yang belum tercapai lebih dulu.
     final target = _targets.firstWhere(
       (g) => !g.isCompleted,
       orElse: () => _targets.first,
@@ -625,9 +592,9 @@ class _HomePageState extends State<HomePage> {
     } else if (deadline == null) {
       footer = 'Tanpa batas waktu';
     } else if (remainingDays! < 0) {
-      footer = 'Batas waktu: ${_formatDate(deadline)}';
+      footer = 'Batas waktu: ${formatDateId(deadline, padDay: false)}';
     } else {
-      footer = '$remainingDays hari lagi hingga ${_formatDate(deadline)}';
+      footer = '$remainingDays hari lagi hingga ${formatDateId(deadline, padDay: false)}';
     }
 
     return InkWell(
@@ -662,11 +629,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 Column(
                   children: [
-                    const Icon(
-                      Icons.savings_outlined,
-                      color: navy,
-                      size: 26,
-                    ),
+                    const Icon(Icons.savings_outlined, color: navy, size: 26),
                     Text(
                       '${(target.progress * 100).round()} %',
                       style: poppins(size: 10, weight: FontWeight.w700),
@@ -678,23 +641,19 @@ class _HomePageState extends State<HomePage> {
             Transform.translate(
               offset: const Offset(0, -6),
               child: Text(
-                '${_formatRupiah(target.currentAmount)} / ${_formatRupiah(target.targetAmount)}',
+                '${formatRupiah(target.currentAmount)} / ${formatRupiah(target.targetAmount)}',
                 style: poppins(size: 12),
               ),
             ),
             const SizedBox(height: 2),
             _progressBar(target.progress, height: 12),
             const SizedBox(height: 8),
-            Text(
-              footer,
-              style: poppins(size: 9, color: Colors.black87),
-            ),
+            Text(footer, style: poppins(size: 9, color: Colors.black87)),
           ],
         ),
       ),
     );
   }
-
 
   Widget _buildTransaction(TransactionModel t) {
     final income = t.isIncome;
@@ -728,14 +687,14 @@ class _HomePageState extends State<HomePage> {
                   style: poppins(size: 13, height: 1.5),
                 ),
                 Text(
-                  _formatTxDate(t.createdAt),
+                  formatTransactionTime(t.createdAt),
                   style: poppins(size: 12, height: 1.5),
                 ),
               ],
             ),
           ),
           Text(
-            '${income ? '+' : '-'} ${_formatRupiah(t.amount)}',
+            '${income ? '+' : '-'} ${formatRupiah(t.amount)}',
             style: poppins(
               size: 17,
               weight: FontWeight.w600,
@@ -744,112 +703,6 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Dialog ubah saldo awal. Controller dimiliki State dialog ini sendiri,
-/// supaya di-dispose bersamaan dengan dialog (bukan saat route di-pop).
-class _InitialBalanceDialog extends StatefulWidget {
-  const _InitialBalanceDialog({required this.initial});
-
-  final int initial;
-
-  @override
-  State<_InitialBalanceDialog> createState() => _InitialBalanceDialogState();
-}
-
-class _InitialBalanceDialogState extends State<_InitialBalanceDialog> {
-  final _service = UserService();
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.initial > 0 ? widget.initial.toString() : '',
-  );
-  bool _saving = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_saving) return;
-    final amount = int.tryParse(_controller.text.trim());
-    if (amount == null) {
-      _showError('Isi nominal saldo awal.');
-      return;
-    }
-    setState(() => _saving = true);
-    try {
-      await _service.updateInitialBalance(amount);
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } on AppException catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      _showError(e.message);
-    } catch (e) {
-      debugPrint('Gagal menyimpan saldo awal: $e');
-      if (!mounted) return;
-      setState(() => _saving = false);
-      _showError('Gagal menyimpan saldo awal.');
-    }
-  }
-
-  void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: Colors.white,
-      title: Text(
-        'Saldo Awal',
-        style: poppins(size: 17, weight: FontWeight.w700),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Saldo kamu sebelum transaksi yang tercatat di aplikasi.',
-            style: poppins(size: 11.5, color: Colors.black54),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _controller,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: 'Saldo Awal (Rp)',
-              prefixIcon: const Icon(Icons.savings_outlined),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: Text('Batal', style: poppins(color: Colors.grey)),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: primaryBlue,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: _saving ? null : _submit,
-          child: Text(
-            _saving ? 'Menyimpan...' : 'Simpan',
-            style: poppins(color: Colors.white),
-          ),
-        ),
-      ],
     );
   }
 }

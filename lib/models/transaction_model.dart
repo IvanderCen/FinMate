@@ -50,10 +50,13 @@ class TransactionModel {
         'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
       };
 
-  factory TransactionModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
+  factory TransactionModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      TransactionModel.fromMap(doc.id, doc.data() ?? {});
+
+  /// Dipisah dari [fromDoc] agar bisa diuji tanpa DocumentSnapshot.
+  factory TransactionModel.fromMap(String id, Map<String, dynamic> d) {
     return TransactionModel(
-      id: doc.id,
+      id: id,
       userId: d['user_id'] as String? ?? '',
       categoryId: d['kategori_id'] as String? ?? '',
       name: d['name'] as String? ?? '',

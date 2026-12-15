@@ -41,10 +41,13 @@ class BudgetModel {
         'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
       };
 
-  factory BudgetModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
+  factory BudgetModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      BudgetModel.fromMap(doc.id, doc.data() ?? {});
+
+  /// Dipisah dari [fromDoc] agar bisa diuji tanpa DocumentSnapshot.
+  factory BudgetModel.fromMap(String id, Map<String, dynamic> d) {
     return BudgetModel(
-      id: doc.id,
+      id: id,
       userId: d['user_id'] as String? ?? '',
       categoryId: d['kategori_id'] as String? ?? '',
       amountLimit: (d['amount_limit'] as num?)?.toInt() ?? 0,

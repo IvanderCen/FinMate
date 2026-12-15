@@ -71,10 +71,13 @@ class SavingGoal {
         'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
       };
 
-  factory SavingGoal.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final d = doc.data() ?? {};
+  factory SavingGoal.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      SavingGoal.fromMap(doc.id, doc.data() ?? {});
+
+  /// Dipisah dari [fromDoc] agar bisa diuji tanpa DocumentSnapshot.
+  factory SavingGoal.fromMap(String id, Map<String, dynamic> d) {
     return SavingGoal(
-      id: doc.id,
+      id: id,
       userId: d['user_id'] as String? ?? '',
       title: d['title'] as String? ?? 'Target Tabungan',
       targetAmount: (d['target_amount'] as num?)?.toInt() ?? 0,

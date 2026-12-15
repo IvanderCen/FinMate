@@ -1,12 +1,17 @@
-import 'package:flutter/material.dart';
 import 'package:finmate/services/auth_service.dart';
 import 'package:finmate/widgets/app_image.dart';
 import 'package:finmate/widgets/form_widgets.dart';
-import 'register_page.dart';
+import 'package:flutter/material.dart';
+
+import '../widgets/status_popup.dart';
 import 'lupa_password_page.dart';
+import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.auth});
+
+  /// Opsional: dipakai test untuk menyuntikkan service palsu.
+  final AuthService? auth;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -16,10 +21,11 @@ class _LoginPageState extends State<LoginPage> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
-  final _auth = AuthService();
+  late final AuthService _auth = widget.auth ?? AuthService();
   bool _loading = false;
 
   Future<void> prosesLogin() async {
+    if (_loading) return;
     setState(() => _loading = true);
     try {
       await _auth.login(
@@ -28,8 +34,18 @@ class _LoginPageState extends State<LoginPage> {
       );
     } on AppException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
+      await StatusPopup.showError(
+        context,
+        title: 'Login Gagal',
+        message: e.message,
+      );
+    } catch (e) {
+      debugPrint('Gagal login: $e');
+      if (!mounted) return;
+      await StatusPopup.showError(
+        context,
+        title: 'Login Gagal',
+        message: 'Terjadi kesalahan saat masuk. Coba lagi.',
       );
     } finally {
       if (mounted) setState(() => _loading = false);

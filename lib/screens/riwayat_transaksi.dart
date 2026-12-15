@@ -9,10 +9,21 @@ import '../services/auth_service.dart';
 import '../services/category_service.dart';
 import '../services/saving_goal_service.dart';
 import '../services/transaction_service.dart';
+import '../widgets/status_popup.dart';
 import 'tambah_transaksi.dart';
 
 class RiwayatTransaksi extends StatefulWidget {
-  const RiwayatTransaksi({super.key});
+  const RiwayatTransaksi({
+    super.key,
+    this.transactionService,
+    this.categoryService,
+    this.goalService,
+  });
+
+  /// Opsional: dipakai test untuk menyuntikkan service palsu.
+  final TransactionService? transactionService;
+  final CategoryService? categoryService;
+  final SavingGoalService? goalService;
 
   @override
   State<RiwayatTransaksi> createState() => _RiwayatTransaksiState();
@@ -22,9 +33,12 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
   static const Color navy = Color(0xFF153354);
   static const Color background = Color(0xFFF1F6FA);
 
-  final _transactionService = TransactionService();
-  final _categoryService = CategoryService();
-  final _goalService = SavingGoalService();
+  late final TransactionService _transactionService =
+      widget.transactionService ?? TransactionService();
+  late final CategoryService _categoryService =
+      widget.categoryService ?? CategoryService();
+  late final SavingGoalService _goalService =
+      widget.goalService ?? SavingGoalService();
   StreamSubscription<List<SavingLog>>? _logSub;
   List<SavingLog> _logs = [];
   StreamSubscription<List<TransactionModel>>? _txSub;
@@ -41,13 +55,10 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
   @override
   void initState() {
     super.initState();
-    _logSub = _goalService.watchLogs().listen(
-      (data) {
-        if (!mounted) return;
-        setState(() => _logs = data);
-      },
-      onError: (Object e) => debugPrint('Gagal memuat riwayat tabungan: $e'),
-    );
+    _logSub = _goalService.watchLogs().listen((data) {
+      if (!mounted) return;
+      setState(() => _logs = data);
+    }, onError: (Object e) => debugPrint('Gagal memuat riwayat tabungan: $e'));
     _txSub = _transactionService.watchTransactions().listen(
       (data) {
         if (!mounted) return;
@@ -66,13 +77,10 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
         });
       },
     );
-    _categorySub = _categoryService.watchCategories().listen(
-      (cats) {
-        if (!mounted) return;
-        setState(() => _categoryNames = {for (final c in cats) c.id: c.name});
-      },
-      onError: (Object e) => debugPrint('Gagal memuat kategori: $e'),
-    );
+    _categorySub = _categoryService.watchCategories().listen((cats) {
+      if (!mounted) return;
+      setState(() => _categoryNames = {for (final c in cats) c.id: c.name});
+    }, onError: (Object e) => debugPrint('Gagal memuat kategori: $e'));
   }
 
   @override
@@ -85,13 +93,6 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
 
   String _categoryName(TransactionModel t) =>
       _categoryNames[t.categoryId] ?? 'Lainnya';
-
-  void _showSnack(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
 
   Future<bool> _confirmAndDelete(TransactionModel t) async {
     final ok = await showDialog<bool>(
@@ -115,13 +116,33 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
 
     try {
       await _transactionService.deleteTransaction(t);
+      if (!mounted) return true;
+      final jenis = t.isIncome ? 'Pemasukan' : 'Pengeluaran';
+      await StatusPopup.showSuccess(
+        context,
+        title: 'Transaksi Dihapus!',
+        message:
+            '$jenis "${t.name}" sebesar ${formatAmount(t.amount)} berhasil dihapus.',
+      );
       return true;
     } on AppException catch (e) {
-      _showSnack(e.message);
+      if (mounted) {
+        await StatusPopup.showError(
+          context,
+          title: 'Gagal Menghapus',
+          message: e.message,
+        );
+      }
       return false;
     } catch (e) {
       debugPrint('Gagal menghapus transaksi: $e');
-      _showSnack('Gagal menghapus transaksi.');
+      if (mounted) {
+        await StatusPopup.showError(
+          context,
+          title: 'Gagal Menghapus',
+          message: 'Gagal menghapus transaksi "${t.name}".',
+        );
+      }
       return false;
     }
   }
@@ -132,8 +153,18 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
   }
 
   static const _bulanPendek = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
   ];
 
   String _fullTime(DateTime d) {
@@ -156,8 +187,7 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
         categoryName: _categoryName(t),
         icon: categoryIcon(t),
         iconColor: categoryColor(t),
-        amountText:
-            '${t.isIncome ? '+' : '-'} ${formatAmount(t.amount)}',
+        amountText: '${t.isIncome ? '+' : '-'} ${formatAmount(t.amount)}',
         timeText: _fullTime(t.createdAt),
       ),
     );
@@ -422,8 +452,8 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
-                      ? Center(child: Text(_error!))
-                      : items.isEmpty
+                  ? Center(child: Text(_error!))
+                  : items.isEmpty
                   ? _buildEmptyState()
                   : ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 26),
@@ -619,6 +649,7 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
       ),
     );
   }
+
   Widget _buildEmptyState() {
     return Center(
       child: Padding(
@@ -656,7 +687,6 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
     );
   }
 }
-
 
 class _TransactionDetailSheet extends StatelessWidget {
   const _TransactionDetailSheet({
@@ -819,22 +849,15 @@ class _TransactionDetailSheet extends StatelessWidget {
   }
 }
 
-
 /// Satu baris di daftar riwayat: transaksi ATAU catatan tabungan.
 class _FeedItem {
   final TransactionModel? tx;
   final SavingLog? log;
   final DateTime time;
 
-  _FeedItem.tx(TransactionModel t)
-      : tx = t,
-        log = null,
-        time = t.createdAt;
+  _FeedItem.tx(TransactionModel t) : tx = t, log = null, time = t.createdAt;
 
-  _FeedItem.log(SavingLog l)
-      : tx = null,
-        log = l,
-        time = l.createdAt;
+  _FeedItem.log(SavingLog l) : tx = null, log = l, time = l.createdAt;
 }
 
 /// Detail catatan tabungan (hanya untuk dilihat).

@@ -8,11 +8,21 @@ import '../models/transaction_model.dart';
 import '../services/auth_service.dart';
 import '../services/category_service.dart';
 import '../services/transaction_service.dart';
+import '../widgets/status_popup.dart';
 
 class TambahTransaksi extends StatefulWidget {
   final TransactionModel? existing;
 
-  const TambahTransaksi({super.key, this.existing});
+  const TambahTransaksi({
+    super.key,
+    this.existing,
+    this.categoryService,
+    this.transactionService,
+  });
+
+  /// Opsional: dipakai test untuk menyuntikkan service palsu.
+  final CategoryService? categoryService;
+  final TransactionService? transactionService;
 
   @override
   State<TambahTransaksi> createState() => _TambahTransaksiState();
@@ -29,8 +39,10 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
 
   TransactionType _type = TransactionType.income;
 
-  final _categoryService = CategoryService();
-  final _transactionService = TransactionService();
+  late final CategoryService _categoryService =
+      widget.categoryService ?? CategoryService();
+  late final TransactionService _transactionService =
+      widget.transactionService ?? TransactionService();
   StreamSubscription<List<CategoryModel>>? _categorySub;
   List<CategoryModel> _allCategories = [];
   bool _saving = false;
@@ -56,13 +68,10 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
       _nature = e.nature;
       _transactionTime = e.createdAt;
     }
-    _categorySub = _categoryService.watchCategories().listen(
-      (data) {
-        if (!mounted) return;
-        setState(() => _allCategories = data);
-      },
-      onError: (Object e) => debugPrint('Gagal memuat kategori: $e'),
-    );
+    _categorySub = _categoryService.watchCategories().listen((data) {
+      if (!mounted) return;
+      setState(() => _allCategories = data);
+    }, onError: (Object e) => debugPrint('Gagal memuat kategori: $e'));
   }
 
   @override
@@ -174,30 +183,47 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     }
 
     if (amount <= 0) {
-      _showMessage('Nominal transaksi harus lebih dari 0.');
+      await StatusPopup.showError(
+        context,
+        title: 'Input Tidak Valid',
+        message: 'Nominal transaksi harus lebih dari 0.',
+      );
       return;
     }
     if (_nameController.text.trim().isEmpty) {
-      _showMessage('Nama transaksi belum diisi.');
+      await StatusPopup.showError(
+        context,
+        title: 'Input Tidak Valid',
+        message: 'Nama transaksi belum diisi.',
+      );
       return;
     }
     if (category == null) {
-      _showMessage('Silakan pilih kategori transaksi.');
+      await StatusPopup.showError(
+        context,
+        title: 'Kategori Kosong',
+        message: 'Silakan pilih kategori transaksi.',
+      );
       return;
     }
     if (_type == TransactionType.expense && _nature == null) {
-      _showMessage('Pilih jenis pengeluaran: kebutuhan atau keinginan.');
+      await StatusPopup.showError(
+        context,
+        title: 'Jenis Belum Dipilih',
+        message: 'Pilih jenis pengeluaran: kebutuhan atau keinginan.',
+      );
       return;
     }
 
     setState(() => _saving = true);
     try {
       final existing = widget.existing;
+      final txName = _nameController.text.trim();
       if (existing == null) {
         await _transactionService.addTransaction(
           type: _type,
           amount: amount,
-          name: _nameController.text,
+          name: txName,
           category: category,
           time: _transactionTime,
           note: _noteController.text,
@@ -207,7 +233,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
         await _transactionService.updateTransaction(
           existing,
           amount: amount,
-          name: _nameController.text,
+          name: txName,
           category: category,
           time: _transactionTime,
           note: _noteController.text,
@@ -215,25 +241,33 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
         );
       }
       if (!mounted) return;
-      _showMessage(
-        _isEdit
-            ? 'Transaksi berhasil diperbarui.'
-            : '$_typeLabel berhasil disimpan.',
+      await StatusPopup.showSuccess(
+        context,
+        title: _isEdit ? 'Transaksi Diperbarui!' : '$_typeLabel Tersimpan!',
+        message: _isEdit
+            ? '$_typeLabel "$txName" ($_formattedAmount) berhasil diperbarui.'
+            : '$_typeLabel "$txName" sebesar $_formattedAmount berhasil disimpan.',
       );
+      if (!mounted) return;
       Navigator.pop(context);
     } on AppException catch (e) {
-      _showMessage(e.message);
+      if (!mounted) return;
+      await StatusPopup.showError(
+        context,
+        title: _isEdit ? 'Gagal Memperbarui' : 'Gagal Menyimpan',
+        message: e.message,
+      );
     } catch (e) {
-      _showMessage('Gagal menyimpan transaksi. Coba lagi.');
       debugPrint('Gagal menyimpan transaksi: $e');
+      if (!mounted) return;
+      await StatusPopup.showError(
+        context,
+        title: _isEdit ? 'Gagal Memperbarui' : 'Gagal Menyimpan',
+        message: 'Gagal menyimpan transaksi. Coba lagi.',
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Field dengan label di bagian atas
@@ -504,7 +538,6 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
                 label: 'Kategori',
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
-
                     value: _categories.any((c) => c.id == _selectedCategory)
                         ? _selectedCategory
                         : null,

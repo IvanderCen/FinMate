@@ -1,11 +1,16 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:finmate/services/auth_service.dart';
 import 'package:finmate/widgets/form_widgets.dart';
+import 'package:flutter/material.dart';
+
+import '../widgets/status_popup.dart';
 
 class LupaPasswordPage extends StatefulWidget {
-  const LupaPasswordPage({super.key});
+  const LupaPasswordPage({super.key, this.auth});
+
+  /// Opsional: dipakai test untuk menyuntikkan service palsu.
+  final AuthService? auth;
 
   @override
   State<LupaPasswordPage> createState() => _LupaPasswordPageState();
@@ -15,7 +20,7 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
   static const int _resendSeconds = 60;
 
   final emailController = TextEditingController();
-  final _auth = AuthService();
+  late final AuthService _auth = widget.auth ?? AuthService();
 
   bool _loading = false;
   bool _sent = false;
@@ -23,16 +28,33 @@ class _LupaPasswordPageState extends State<LupaPasswordPage> {
   Timer? _timer;
 
   Future<void> kirimLink() async {
+    if (_loading) return;
     setState(() => _loading = true);
     try {
-      await _auth.sendPasswordReset(emailController.text);
+      final email = emailController.text.trim();
+      await _auth.sendPasswordReset(email);
       if (!mounted) return;
       setState(() => _sent = true);
       _startCooldown();
+      await StatusPopup.showSuccess(
+        context,
+        title: 'Link Terkirim!',
+        message: 'Instruksi reset password telah dikirim ke $email.',
+      );
     } on AppException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
+      await StatusPopup.showError(
+        context,
+        title: 'Gagal Mengirim Link',
+        message: e.message,
+      );
+    } catch (e) {
+      debugPrint('Gagal mengirim reset password: $e');
+      if (!mounted) return;
+      await StatusPopup.showError(
+        context,
+        title: 'Gagal Mengirim Link',
+        message: 'Terjadi kesalahan saat mengirim link reset. Coba lagi.',
       );
     } finally {
       if (mounted) setState(() => _loading = false);

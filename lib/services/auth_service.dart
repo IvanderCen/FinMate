@@ -91,6 +91,44 @@ class AuthService {
     }
   }
 
+  /// Ganti password: verifikasi password lama dulu, baru set yang baru.
+  Future<void> changePassword({
+    required String oldPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final email = _auth.currentUser?.email;
+    if (email == null) throw const AppException('Kamu belum login.');
+    if (oldPassword.isEmpty || newPassword.isEmpty || confirmPassword.isEmpty) {
+      throw const AppException('Semua kolom harus diisi');
+    }
+    if (newPassword.length < 6) {
+      throw const AppException('Password baru minimal 6 karakter.');
+    }
+    if (newPassword != confirmPassword) {
+      throw const AppException('Konfirmasi password baru tidak sama');
+    }
+    if (newPassword == oldPassword) {
+      throw const AppException(
+        'Password baru harus berbeda dari password lama.',
+      );
+    }
+    try {
+      await _auth.reauthenticate(email, oldPassword);
+      await _auth.updatePassword(newPassword);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
+        throw const AppException('Password lama salah.');
+      }
+      if (e.code == 'requires-recent-login') {
+        throw const AppException(
+          'Sesi sudah lama. Silakan login ulang lalu coba lagi.',
+        );
+      }
+      throw AppException(_message(e));
+    }
+  }
+
   Future<void> logout() async {
     // Pengingat milik akun ini tidak boleh terus muncul setelah keluar.
     await LocalNotificationService.instance.cancelAll();

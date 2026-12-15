@@ -21,7 +21,10 @@ TextStyle _p({
 /// Tidak perlu navigasi manual: begitu `onboarding_done` menjadi true,
 /// AuthGate di main.dart otomatis menampilkan halaman utama.
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key, required this.userName});
+  const OnboardingPage({super.key, required this.userName, this.userService});
+
+  /// Opsional: dipakai test untuk menyuntikkan service palsu.
+  final UserService? userService;
 
   final String userName;
 
@@ -30,7 +33,7 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
-  final _userService = UserService();
+  late final UserService _userService = widget.userService ?? UserService();
   final _controller = TextEditingController();
   bool _saving = false;
 
