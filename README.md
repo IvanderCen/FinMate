@@ -74,7 +74,7 @@ Banyak mahasiswa kesulitan melacak ke mana uang sakunya pergi sampai uang habis 
 1. Ambil kode dan masuk ke folder proyek.
 
    ```
-   git clone https://github.com/IvanderCen/FinMate.git
+   git clone <url-repositori>
    cd FinMate
    ```
 
@@ -84,26 +84,28 @@ Banyak mahasiswa kesulitan melacak ke mana uang sakunya pergi sampai uang habis 
    flutter pub get
    ```
 
-3. Hubungkan dengan proyek Firebase.
-
-   ```
-   dart pub global activate flutterfire_cli
-   flutterfire configure
-   ```
-
-   Perintah ini membuat `lib/firebase_options.dart`. Untuk Android, pastikan `android/app/google-services.json` juga ada.
-
-4. Publikasikan aturan keamanan Firestore (`firestore.rules`) lewat Firebase Console (Firestore Database, tab Rules, lalu Publish) atau lewat terminal:
-
-   ```
-   firebase deploy --only firestore:rules
-   ```
-
-5. Jalankan aplikasi.
+3. Jalankan aplikasi.
 
    ```
    flutter run
    ```
+
+   Aplikasi langsung terhubung ke proyek Firebase yang konfigurasinya sudah ada di repositori. Data yang dibuat saat mencoba aplikasi tersimpan di proyek tersebut, jadi gunakan akun dan data uji.
+
+### Memakai proyek Firebase sendiri (opsional)
+
+Untuk memakai proyek Firebase sendiri, aktifkan **Authentication (Email/Password)**, **Cloud Firestore**, dan **Realtime Database**, lalu jalankan:
+
+```
+dart pub global activate flutterfire_cli
+flutterfire configure
+```
+
+Perintah ini menimpa `lib/firebase_options.dart`. Pastikan `android/app/google-services.json` juga diganti. Setelah itu publikasikan aturan keamanan `firestore.rules` lewat Firebase Console (Firestore Database, tab Rules, lalu Publish) atau lewat terminal:
+
+```
+firebase deploy --only firestore:rules
+```
 
 ## Cara Menggunakan
 
