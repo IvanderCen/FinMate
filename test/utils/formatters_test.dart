@@ -56,4 +56,36 @@ void main() {
       );
     });
   });
+
+  group('terbilangRupiah', () {
+    const kasus = {
+      0: 'Nol rupiah',
+      1: 'Satu rupiah',
+      11: 'Sebelas rupiah',
+      15: 'Lima belas rupiah',
+      20: 'Dua puluh rupiah',
+      21: 'Dua puluh satu rupiah',
+      100: 'Seratus rupiah',
+      101: 'Seratus satu rupiah',
+      250: 'Dua ratus lima puluh rupiah',
+      1000: 'Seribu rupiah',
+      1500: 'Seribu lima ratus rupiah',
+      2000: 'Dua ribu rupiah',
+      11000: 'Sebelas ribu rupiah',
+      25000: 'Dua puluh lima ribu rupiah',
+      100000: 'Seratus ribu rupiah',
+      101000: 'Seratus satu ribu rupiah',
+      1500000: 'Satu juta lima ratus ribu rupiah',
+      50000000: 'Lima puluh juta rupiah',
+      1000000000: 'Satu miliar rupiah',
+      2500000000: 'Dua miliar lima ratus juta rupiah',
+      2000000000000: 'Dua triliun rupiah',
+    };
+    kasus.forEach((angka, teks) {
+      test('$angka', () => expect(terbilangRupiah(angka), teks));
+    });
+    test('negatif dianggap nol', () {
+      expect(terbilangRupiah(-5), 'Nol rupiah');
+    });
+  });
 }

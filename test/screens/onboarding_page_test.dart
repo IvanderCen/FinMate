@@ -2,10 +2,12 @@ import 'package:finmate/screens/onboarding_page.dart';
 import 'package:finmate/services/auth_service.dart';
 import 'package:finmate/services/balance_service.dart';
 import 'package:finmate/services/user_service.dart';
+import 'package:finmate/widgets/money_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fakes.dart';
+import '../helpers/keypad.dart';
 import '../helpers/pump.dart';
 
 void main() {
@@ -64,7 +66,9 @@ void main() {
   testWidgets('simpan dengan saldo -> initial_balance dan onboarding_done',
       (tester) async {
     await open(tester);
-    await tester.enterText(find.byType(TextField), '1500000');
+    await isiLewatKeypad(tester, find.byType(MoneyField), 1500000);
+    expect(find.text('Rp 1.500.000'), findsOneWidget);
+    expect(find.text('Satu juta lima ratus ribu rupiah'), findsOneWidget);
     await tester.tap(find.text('Simpan & Mulai'));
     await tester.pump();
     await tester.pump();
@@ -72,6 +76,13 @@ void main() {
     final data = userRepo.merges.single;
     expect(data['initial_balance'], 1500000);
     expect(data['onboarding_done'], isTrue);
+  });
+
+  testWidgets('sebelum diisi, ada petunjuk mengetuk kolom saldo',
+      (tester) async {
+    await open(tester);
+    expect(find.text('Ketuk kolom di atas untuk mengisi saldo awal.'),
+        findsOneWidget);
   });
 
   testWidgets('lewati -> hanya onboarding_done, saldo awal tidak diubah',

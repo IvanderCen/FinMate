@@ -1,12 +1,14 @@
 import 'package:finmate/models/app_user.dart';
 import 'package:finmate/screens/pengaturan_page.dart';
 import 'package:finmate/screens/ubah_password_page.dart';
+import 'package:finmate/widgets/money_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/builders.dart';
 import '../helpers/env.dart';
+import '../helpers/keypad.dart';
 import '../helpers/pump.dart';
 
 void main() {
@@ -74,13 +76,39 @@ void main() {
 
     await tester.tap(find.text('Ubah Saldo Awal'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '750000');
+    await isiLewatKeypad(tester, find.byType(MoneyField), 750000);
     await tester.tap(find.text('Simpan'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(env.userRepo.merges.single['initial_balance'], 750000);
     expect(find.text('Saldo Awal Disimpan!'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('ubah saldo awal: bisa disetel ke Rp 0 lewat keypad',
+      (tester) async {
+    final env = TestEnv(initialBalance: 100000);
+    await open(tester, env);
+
+    await tester.tap(find.text('Ubah Saldo Awal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(MoneyField));
+    await tester.pumpAndSettle();
+    expect(find.text('Rp 100.000'), findsWidgets);
+
+    await tester.longPress(find.byKey(const ValueKey('kunci-hapus')));
+    await tester.pump();
+    await tester.tap(find.text('Setel ke Rp 0'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Simpan'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(env.userRepo.merges.single['initial_balance'], 0);
 
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
@@ -97,7 +125,7 @@ void main() {
 
     await tester.tap(find.text('Ubah Saldo Awal'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '150000');
+    await isiLewatKeypad(tester, find.byType(MoneyField), 150000);
     await tester.tap(find.text('Simpan'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));

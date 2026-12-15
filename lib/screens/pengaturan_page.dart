@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +11,7 @@ import '../services/auth_service.dart';
 import '../services/local_notification_service.dart';
 import '../services/user_service.dart';
 import '../widgets/form_widgets.dart';
+import '../widgets/money_field.dart';
 import '../widgets/status_popup.dart';
 import 'ubah_password_page.dart';
 
@@ -591,17 +591,13 @@ class _InitialBalanceDialogState extends State<_InitialBalanceDialog> {
             style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.black54),
           ),
           const SizedBox(height: 14),
-          TextField(
+          MoneyField(
             controller: _controller,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: 'Saldo Awal (Rp)',
-              prefixIcon: const Icon(Icons.savings_outlined),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
+            label: 'Saldo Awal (Rp)',
+            sheetTitle: 'Saldo Awal',
+            icon: Icons.savings_outlined,
+            zeroLabel: 'Setel ke Rp 0',
+            enabled: !_saving,
           ),
         ],
       ),

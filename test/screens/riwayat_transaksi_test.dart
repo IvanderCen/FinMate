@@ -1,3 +1,4 @@
+import 'package:finmate/widgets/pill_tabs.dart';
 import 'package:finmate/models/saving_log.dart';
 import 'package:finmate/models/transaction_model.dart';
 import 'package:finmate/screens/riwayat_transaksi.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/builders.dart';
 import '../helpers/env.dart';
 import '../helpers/pump.dart';
+import '../helpers/skala.dart';
 
 void main() {
   setUpAll(disableFontDownloads);
@@ -178,5 +180,51 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(env.txRepo.deleted, isEmpty);
+  });
+
+  group('font terbesar', () {
+    Future<void> bukaBesar(WidgetTester tester) async {
+      layarSempit(tester);
+      final env = TestEnv();
+      await tester.pumpWidget(appSkala(RiwayatTransaksi(
+        transactionService: env.transactionsService,
+        categoryService: env.categoriesService,
+        goalService: env.savings,
+      )));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('filter kategori tidak terpotong dan tidak overflow',
+        (tester) async {
+      await bukaBesar(tester);
+      expect(tester.takeException(), isNull);
+      for (final l in ['Semua', 'Pemasukan', 'Pengeluaran', 'Tabungan']) {
+        expect(
+          find.descendant(of: find.byType(PillTabs), matching: find.text(l)),
+          findsOneWidget,
+          reason: l,
+        );
+      }
+    });
+
+    testWidgets('filter Tabungan bisa dipilih setelah digeser',
+        (tester) async {
+      await bukaBesar(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('tab-3')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tab-3')));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('filter punya label untuk pembaca layar', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await bukaBesar(tester);
+      for (final l in ['Semua', 'Pemasukan', 'Pengeluaran', 'Tabungan']) {
+        expect(find.bySemanticsLabel(l), findsWidgets, reason: l);
+      }
+      semantik.dispose();
+    });
   });
 }

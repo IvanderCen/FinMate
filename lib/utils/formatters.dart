@@ -44,3 +44,34 @@ String formatTransactionTime(DateTime d, {DateTime? now}) {
   if (diff == 1) return 'Kemarin, $time';
   return '${formatDateId(d, padDay: false)}, $time';
 }
+
+const List<String> _satuan = [
+  '', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan',
+  'sembilan', 'sepuluh', 'sebelas',
+];
+
+String _sisa(int sisa) => sisa == 0 ? '' : ' ${_terbilang(sisa)}';
+
+String _terbilang(int n) {
+  if (n < 12) return _satuan[n];
+  if (n < 20) return '${_satuan[n - 10]} belas';
+  if (n < 100) return '${_satuan[n ~/ 10]} puluh${_sisa(n % 10)}';
+  if (n < 200) return 'seratus${_sisa(n - 100)}';
+  if (n < 1000) return '${_satuan[n ~/ 100]} ratus${_sisa(n % 100)}';
+  if (n < 2000) return 'seribu${_sisa(n - 1000)}';
+  if (n < 1000000) return '${_terbilang(n ~/ 1000)} ribu${_sisa(n % 1000)}';
+  if (n < 1000000000) {
+    return '${_terbilang(n ~/ 1000000)} juta${_sisa(n % 1000000)}';
+  }
+  if (n < 1000000000000) {
+    return '${_terbilang(n ~/ 1000000000)} miliar${_sisa(n % 1000000000)}';
+  }
+  return '${_terbilang(n ~/ 1000000000000)} triliun'
+      '${_sisa(n % 1000000000000)}';
+}
+
+/// 1500000 -> "Satu juta lima ratus ribu rupiah". Nilai negatif dianggap nol.
+String terbilangRupiah(int value) {
+  final teks = value <= 0 ? 'nol' : _terbilang(value);
+  return '${teks[0].toUpperCase()}${teks.substring(1)} rupiah';
+}

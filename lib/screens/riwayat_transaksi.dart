@@ -9,6 +9,7 @@ import '../services/auth_service.dart';
 import '../services/category_service.dart';
 import '../services/saving_goal_service.dart';
 import '../services/transaction_service.dart';
+import '../widgets/pill_tabs.dart';
 import '../widgets/status_popup.dart';
 import 'tambah_transaksi.dart';
 
@@ -399,20 +400,16 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
             // Tab kategori transaksi
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 26),
-              child: Container(
-                height: 42,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: Colors.grey),
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: Row(
-                  children: [
-                    _buildTab('Semua', 0),
-                    _buildTab('Pemasukan', 1),
-                    _buildTab('Pengeluaran', 2),
-                    _buildTab('Tabungan', 3),
-                  ],
+              child: PillTabs(
+                labels: const ['Semua', 'Pemasukan', 'Pengeluaran', 'Tabungan'],
+                selected: selectedTab,
+                onChanged: (i) => setState(() => selectedTab = i),
+                activeColor: const Color(0xFF2C659B),
+                borderColor: Colors.grey,
+                textStyle: (aktif) => GoogleFonts.inter(
+                  fontSize: 11.5,
+                  color: aktif ? Colors.white : navy,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -422,7 +419,7 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 26),
               child: Container(
-                height: 44,
+                constraints: const BoxConstraints(minHeight: 48),
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -484,35 +481,6 @@ class _RiwayatTransaksiState extends State<RiwayatTransaksi> {
                     ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTab(String label, int index) {
-    final isSelected = selectedTab == index;
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            selectedTab = index;
-          });
-        },
-        child: Container(
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF2C659B) : Colors.transparent,
-            borderRadius: BorderRadius.circular(30),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: GoogleFonts.inter(
-              fontSize: 11.5,
-              color: isSelected ? Colors.white : navy,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
         ),
       ),
     );

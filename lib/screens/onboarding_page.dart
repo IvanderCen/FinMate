@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
+import '../utils/formatters.dart';
+import '../widgets/money_field.dart';
 
 const Color _navy = Color(0xFF153354);
 const Color _blue = Color(0xFF4F8BFF);
@@ -46,15 +47,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
   String get _firstName {
     final name = widget.userName.trim();
     return name.isEmpty ? 'Pengguna' : name.split(' ').first;
-  }
-
-  String _rupiah(String digits) {
-    if (digits.isEmpty) return 'Rp 0';
-    final formatted = digits.replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (match) => '.',
-    );
-    return 'Rp $formatted';
   }
 
   void _showMessage(String message) {
@@ -134,29 +126,26 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     style: _p(size: 13, color: Colors.black54),
                   ),
                   const SizedBox(height: 28),
-                  TextField(
+                  MoneyField(
                     controller: _controller,
+                    label: 'Saldo Awal (Rp)',
+                    sheetTitle: 'Saldo Awal',
+                    icon: Icons.savings_outlined,
                     enabled: !_saving,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(
-                      labelText: 'Saldo Awal (Rp)',
-                      hintText: 'Contoh: 1500000',
-                      prefixIcon: const Icon(Icons.savings_outlined),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
+                    radius: 14,
                   ),
                   const SizedBox(height: 8),
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _controller,
-                    builder: (context, value, _) => Text(
-                      _rupiah(value.text.trim()),
-                      style: _p(size: 12, color: Colors.black54),
-                    ),
+                    builder: (context, value, _) {
+                      final nominal = int.tryParse(value.text.trim()) ?? 0;
+                      return Text(
+                        nominal > 0
+                            ? terbilangRupiah(nominal)
+                            : 'Ketuk kolom di atas untuk mengisi saldo awal.',
+                        style: _p(size: 12, color: Colors.black54),
+                      );
+                    },
                   ),
                   const SizedBox(height: 28),
                   SizedBox(

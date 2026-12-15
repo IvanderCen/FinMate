@@ -19,13 +19,23 @@ class BottomNavbar extends StatelessWidget {
   static const double fabSize = 72;
   static const double fabOverflow = 24;
 
-  Widget _navItem({required String asset, required int index}) {
+  Widget _navItem({
+    required String asset,
+    required int index,
+    required String label,
+  }) {
     final bool isActive = selectedIndex == index;
 
     return Expanded(
-      child: InkWell(
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: label,
         onTap: () => onItemTapped(index),
-        child: Center(
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: () => onItemTapped(index),
+          child: Center(
           child: ColorFiltered(
             colorFilter: ColorFilter.mode(
               isActive ? activeColor : inactiveColor,
@@ -39,6 +49,7 @@ class BottomNavbar extends StatelessWidget {
               filterQuality: FilterQuality.high,
             ),
           ),
+        ),
         ),
       ),
     );
@@ -62,20 +73,41 @@ class BottomNavbar extends StatelessWidget {
             ),
             child: Row(
               children: [
-                _navItem(asset: 'assets/images/navbar/Home.png', index: 0),
-                _navItem(asset: 'assets/images/navbar/Riwayat.png', index: 1),
+                _navItem(
+                  asset: 'assets/images/navbar/Home.png',
+                  index: 0,
+                  label: 'Beranda',
+                ),
+                _navItem(
+                  asset: 'assets/images/navbar/Riwayat.png',
+                  index: 1,
+                  label: 'Riwayat',
+                ),
                 const Expanded(child: SizedBox()),
-                _navItem(asset: 'assets/images/navbar/Analisis.png', index: 3),
-                _navItem(asset: 'assets/images/navbar/Target.png', index: 4),
+                _navItem(
+                  asset: 'assets/images/navbar/Analisis.png',
+                  index: 3,
+                  label: 'Analisis',
+                ),
+                _navItem(
+                  asset: 'assets/images/navbar/Target.png',
+                  index: 4,
+                  label: 'Target',
+                ),
               ],
             ),
           ),
 
           Positioned(
             top: 0,
-            child: GestureDetector(
+            child: Semantics(
+              button: true,
+              label: 'Tambah transaksi',
               onTap: onAddTapped,
-              child: Container(
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: onAddTapped,
+                child: Container(
                 width: fabSize,
                 height: fabSize,
                 decoration: BoxDecoration(
@@ -84,6 +116,7 @@ class BottomNavbar extends StatelessWidget {
                   border: Border.all(color: Colors.white, width: 4),
                 ),
                 child: const Icon(Icons.add, color: Colors.white, size: 32),
+                ),
               ),
             ),
           ),

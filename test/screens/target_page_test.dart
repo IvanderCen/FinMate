@@ -1,9 +1,11 @@
 import 'package:finmate/screens/target_page.dart';
+import 'package:finmate/widgets/money_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/builders.dart';
 import '../helpers/env.dart';
+import '../helpers/keypad.dart';
 import '../helpers/pump.dart';
 
 void main() {
@@ -74,15 +76,45 @@ void dialogTests() {
       await tester.pumpAndSettle();
       expect(find.text('Tambah Target Tabungan'), findsOneWidget);
 
-      final fields = find.byType(TextField);
-      await tester.enterText(fields.at(0), 'Beli Motor');
-      await tester.enterText(fields.at(1), '5000000');
+      await tester.enterText(find.byType(TextField), 'Beli Motor');
+      await isiLewatKeypad(
+        tester,
+        find.widgetWithText(MoneyField, 'Nominal Target (Rp)'),
+        5000000,
+      );
+      expect(find.text('Rp 5.000.000'), findsOneWidget);
       await tester.tap(find.text('Simpan'));
       await settlePopup(tester);
 
       expect(env.goalRepo.setGoal?.title, 'Beli Motor');
       expect(env.goalRepo.setGoal?.targetAmount, 5000000);
       expect(find.text('Target Ditambahkan!'), findsOneWidget);
+      await closePopup(tester);
+    });
+
+    testWidgets('tambah target: tabungan terkumpul bisa diisi lewat keypad',
+        (tester) async {
+      final env = TestEnv(initialBalance: 1000000);
+      await open(tester, env);
+
+      await tester.tap(find.text('Target Baru'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Beli Kamera');
+      await isiLewatKeypad(
+        tester,
+        find.widgetWithText(MoneyField, 'Nominal Target (Rp)'),
+        3000000,
+      );
+      await isiLewatKeypad(
+        tester,
+        find.widgetWithText(MoneyField, 'Tabungan Terkumpul (Rp)'),
+        500000,
+      );
+      await tester.tap(find.text('Simpan'));
+      await settlePopup(tester);
+
+      expect(env.goalRepo.setGoal?.targetAmount, 3000000);
+      expect(env.goalRepo.setGoal?.currentAmount, 500000);
       await closePopup(tester);
     });
 
@@ -122,7 +154,7 @@ void dialogTests() {
 
       await tester.tap(find.text('Tambah Tabungan'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '250000');
+      await isiLewatKeypad(tester, find.byType(MoneyField), 250000);
       await tester.tap(find.text('Simpan'));
       await settlePopup(tester);
 
@@ -144,8 +176,13 @@ void dialogTests() {
       await tester.tap(find.text('Penuhi sisa target'));
       await tester.pump();
 
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.controller!.text, '500000');
+      expect(
+        find.descendant(
+          of: find.byType(MoneyField),
+          matching: find.text('Rp 500.000'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('tambah tabungan: saldo tidak cukup -> pop-up gagal',
@@ -158,7 +195,7 @@ void dialogTests() {
 
       await tester.tap(find.text('Tambah Tabungan'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '100000');
+      await isiLewatKeypad(tester, find.byType(MoneyField), 100000);
       await tester.tap(find.text('Simpan'));
       await settlePopup(tester);
 

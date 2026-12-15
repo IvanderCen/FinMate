@@ -91,6 +91,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _onProfileError(Object e) {
+    
     if (!mounted) return;
     setState(() => _loading = false);
   }

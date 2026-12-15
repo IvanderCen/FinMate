@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../models/saving_goal.dart';
 import '../../services/auth_service.dart';
 import '../../services/saving_goal_service.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/money_field.dart';
 import '../../widgets/status_popup.dart';
 import 'target_style.dart';
 
@@ -140,25 +140,22 @@ class _TargetFormDialogState extends State<TargetFormDialog> {
               ),
             ),
             const SizedBox(height: 14),
-            TextField(
+            MoneyField(
               controller: _goalController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: _deco(
-                'Nominal Target (Rp)',
-                Icons.payments_outlined,
-                hint: 'Contoh: 10000000',
-              ),
+              label: 'Nominal Target (Rp)',
+              sheetTitle: 'Nominal Target',
+              icon: Icons.payments_outlined,
+              enabled: !_saving,
             ),
             const SizedBox(height: 14),
-            TextField(
+            MoneyField(
               controller: _savedController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: _deco(
-                'Tabungan Terkumpul (Rp)',
-                Icons.savings_outlined,
-              ),
+              label: 'Tabungan Terkumpul (Rp)',
+              sheetTitle: 'Tabungan Terkumpul',
+              icon: Icons.savings_outlined,
+              hint: 'Rp 0',
+              zeroLabel: 'Tanpa tabungan awal',
+              enabled: !_saving,
             ),
             const SizedBox(height: 14),
             Container(

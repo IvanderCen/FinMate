@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/budget_model.dart';
@@ -13,6 +12,8 @@ import '../services/budget_service.dart';
 import '../services/category_service.dart';
 import '../services/transaction_service.dart';
 import '../widgets/donut_chart.dart';
+import '../widgets/money_field.dart';
+import '../widgets/pill_tabs.dart';
 import '../widgets/spending_bar_chart.dart';
 import '../widgets/status_popup.dart';
 
@@ -188,40 +189,15 @@ class _AnalisisPageState extends State<AnalisisPage> {
   // ---------- TAB & PEMILIH BULAN ----------
 
   Widget _buildTabs() {
-    const labels = ['Rangkuman', 'Budget', 'Need vs Wants'];
-
-    return Container(
-      height: 42,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: _primary),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _tab = i),
-                child: Container(
-                  margin: const EdgeInsets.all(3),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: _tab == i ? _primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(19),
-                  ),
-                  child: Text(
-                    labels[i],
-                    style: _p(
-                      size: 12,
-                      color: _tab == i ? Colors.white : _primary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
+    return PillTabs(
+      labels: const ['Rangkuman', 'Budget', 'Need vs Wants'],
+      selected: _tab,
+      onChanged: (i) => setState(() => _tab = i),
+      activeColor: _primary,
+      borderColor: _primary,
+      textStyle: (aktif) => _p(
+        size: 12,
+        color: aktif ? Colors.white : _primary,
       ),
     );
   }
@@ -935,18 +911,14 @@ class _BudgetSheetState extends State<_BudgetSheet> {
                 for (final c in widget.categories)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: TextField(
-                      controller: _controllers[c.id],
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: InputDecoration(
-                        labelText: c.name,
-                        prefixText: 'Rp ',
-                        isDense: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+                    child: MoneyField(
+                      controller: _controllers[c.id]!,
+                      label: c.name,
+                      sheetTitle: 'Budget ${c.name}',
+                      hint: 'Tanpa budget',
+                      zeroLabel: 'Tanpa budget',
+                      enabled: !_saving,
+                      dense: true,
                     ),
                   ),
               ],

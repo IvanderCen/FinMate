@@ -8,6 +8,8 @@ import '../models/transaction_model.dart';
 import '../services/auth_service.dart';
 import '../services/category_service.dart';
 import '../services/transaction_service.dart';
+import '../utils/formatters.dart';
+import '../widgets/money_keypad_sheet.dart';
 import '../widgets/status_popup.dart';
 
 class TambahTransaksi extends StatefulWidget {
@@ -103,8 +105,10 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     return '$hour:$minute  $day/$month/$year';
   }
 
+  int get _amountValue => int.tryParse(_amountController.text) ?? 0;
+
   String get _formattedAmount {
-    final amount = int.tryParse(_amountController.text) ?? 0;
+    final amount = _amountValue;
 
     if (amount == 0) return 'Rp0';
 
@@ -125,15 +129,12 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
     });
   }
 
-  // Mengisi nominal transaksi
+  // Mengisi nominal transaksi lewat keypad
   Future<void> _editAmount() async {
-    final result = await showDialog<int>(
-      context: context,
-      builder: (dialogContext) {
-        return _AmountDialog(
-          initial: int.tryParse(_amountController.text) ?? 0,
-        );
-      },
+    final result = await showMoneyKeypad(
+      context,
+      initial: _amountValue,
+      title: 'Nominal $_typeLabel',
     );
 
     if (!mounted || result == null) return;
@@ -176,7 +177,7 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
   Future<void> _saveTransaction() async {
     if (_saving) return;
 
-    final amount = int.tryParse(_amountController.text) ?? 0;
+    final amount = _amountValue;
     CategoryModel? category;
     for (final c in _allCategories) {
       if (c.id == _selectedCategory) category = c;
@@ -506,20 +507,34 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
               const SizedBox(height: 8),
 
               GestureDetector(
+                key: const Key('nominal'),
                 onTap: _editAmount,
-                child: Text(
-                  _formattedAmount,
-                  style: GoogleFonts.inter(
-                    color: navy,
-                    fontSize: 40,
-                    fontWeight: FontWeight.w800,
+                child: Semantics(
+                  button: true,
+                  label: 'Nominal $_formattedAmount, ketuk untuk mengubah',
+                  excludeSemantics: true,
+                  onTap: _editAmount,
+                  child: Text(
+                    _formattedAmount,
+                    style: GoogleFonts.inter(
+                      color: navy,
+                      fontSize: 40,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
 
               Text(
-                'Ketuk untuk mengubah',
-                style: GoogleFonts.inter(color: navy, fontSize: 10),
+                _amountValue > 0
+                    ? terbilangRupiah(_amountValue)
+                    : 'Ketuk untuk mengubah',
+                key: const Key('terbilang-nominal'),
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  color: _amountValue > 0 ? Colors.grey.shade600 : navy,
+                  fontSize: _amountValue > 0 ? 12 : 10,
+                ),
               ),
 
               const SizedBox(height: 38),
@@ -639,77 +654,6 @@ class _TambahTransaksiState extends State<TambahTransaksi> {
           ),
         ),
       ),
-    );
-  }
-}
-
-// Dialog nominal dengan controller yang dikelola secara terpisah
-class _AmountDialog extends StatefulWidget {
-  const _AmountDialog({this.initial = 0});
-
-  final int initial;
-
-  @override
-  State<_AmountDialog> createState() => _AmountDialogState();
-}
-
-class _AmountDialogState extends State<_AmountDialog> {
-  static const Color navy = Color(0xFF153354);
-
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(
-      text: widget.initial > 0 ? widget.initial.toString() : '',
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final amount = int.tryParse(
-      _controller.text.replaceAll(RegExp(r'[^0-9]'), ''),
-    );
-
-    Navigator.pop(context, amount ?? 0);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        'Masukkan Nominal',
-        style: GoogleFonts.inter(color: navy, fontWeight: FontWeight.bold),
-      ),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        keyboardType: TextInputType.number,
-        decoration: const InputDecoration(
-          prefixText: 'Rp ',
-          hintText: 'Contoh: 25000',
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Batal'),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: navy,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: _save,
-          child: const Text('Simpan'),
-        ),
-      ],
     );
   }
 }

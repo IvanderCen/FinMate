@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../models/saving_goal.dart';
 import '../../services/auth_service.dart';
 import '../../services/saving_goal_service.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/money_field.dart';
 import '../../widgets/status_popup.dart';
 import 'target_style.dart';
 
@@ -87,19 +87,12 @@ class _AddSavingsDialogState extends State<AddSavingsDialog> {
               style: targetPoppins(size: 11.5, color: Colors.black54),
             ),
             const SizedBox(height: 14),
-            TextField(
+            MoneyField(
               controller: _controller,
-              autofocus: true,
+              label: 'Nominal Tabungan (Rp)',
+              sheetTitle: 'Nominal Tabungan',
+              icon: Icons.savings_outlined,
               enabled: !_saving,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: 'Nominal Tabungan (Rp)',
-                prefixIcon: const Icon(Icons.savings_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
             ),
             Align(
               alignment: Alignment.centerRight,

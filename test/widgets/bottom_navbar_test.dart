@@ -73,4 +73,36 @@ void main() {
       BottomNavbar.navHeight + BottomNavbar.fabOverflow,
     );
   });
+
+  group('aksesibilitas', () {
+    testWidgets('tombol + dibacakan sebagai Tambah transaksi', (tester) async {
+      final semantik = tester.ensureSemantics();
+      var adds = 0;
+      await tester.pumpWidget(app(onAdd: () => adds++));
+      expect(find.bySemanticsLabel('Tambah transaksi'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Tambah transaksi'));
+      expect(adds, 1);
+      semantik.dispose();
+    });
+
+    testWidgets('setiap menu punya nama untuk pembaca layar', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await tester.pumpWidget(app());
+      for (final l in ['Beranda', 'Riwayat', 'Analisis', 'Target']) {
+        expect(find.bySemanticsLabel(l), findsOneWidget, reason: l);
+      }
+      semantik.dispose();
+    });
+
+    testWidgets('mengetuk menu lewat label memanggil indeks yang benar',
+        (tester) async {
+      final semantik = tester.ensureSemantics();
+      final tapped = <int>[];
+      await tester.pumpWidget(app(onItem: tapped.add));
+      await tester.tap(find.bySemanticsLabel('Beranda'));
+      await tester.tap(find.bySemanticsLabel('Target'));
+      expect(tapped, [0, 4]);
+      semantik.dispose();
+    });
+  });
 }
