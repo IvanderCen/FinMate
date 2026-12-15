@@ -11,9 +11,9 @@ class UserService {
     UserRepository? repo,
     AuthService? auth,
     BalanceService? balance,
-  })  : _repo = repo ?? UserRepository(),
-        _auth = auth ?? AuthService(),
-        _balance = balance ?? BalanceService();
+  }) : _repo = repo ?? UserRepository(),
+       _auth = auth ?? AuthService(),
+       _balance = balance ?? BalanceService();
 
   final UserRepository _repo;
   final AuthService _auth;
@@ -26,19 +26,23 @@ class UserService {
     if (initialBalance < 0) {
       throw const AppException('Saldo awal tidak boleh negatif.');
     }
-    await _repo.merge(_auth.uid, {
-      'initial_balance': initialBalance,
-      'onboarding_done': true,
-      'updated_at': Timestamp.now(),
-    }).timeout(_writeTimeout, onTimeout: () {});
+    await _repo
+        .merge(_auth.uid, {
+          'initial_balance': initialBalance,
+          'onboarding_done': true,
+          'updated_at': Timestamp.now(),
+        })
+        .timeout(_writeTimeout, onTimeout: () {});
   }
 
   /// Dari halaman sambutan: lewati, saldo awal tetap 0 dan bisa diatur nanti.
   Future<void> skipOnboarding() async {
-    await _repo.merge(_auth.uid, {
-      'onboarding_done': true,
-      'updated_at': Timestamp.now(),
-    }).timeout(_writeTimeout, onTimeout: () {});
+    await _repo
+        .merge(_auth.uid, {
+          'onboarding_done': true,
+          'updated_at': Timestamp.now(),
+        })
+        .timeout(_writeTimeout, onTimeout: () {});
   }
 
   /// Mengubah saldo awal dari Beranda. Ditolak bila saldo tersisa menjadi
@@ -54,9 +58,11 @@ class UserService {
         'tercatat akan membuat saldo menjadi negatif.',
       );
     }
-    await _repo.merge(_auth.uid, {
-      'initial_balance': value,
-      'updated_at': Timestamp.now(),
-    }).timeout(_writeTimeout, onTimeout: () {});
+    await _repo
+        .merge(_auth.uid, {
+          'initial_balance': value,
+          'updated_at': Timestamp.now(),
+        })
+        .timeout(_writeTimeout, onTimeout: () {});
   }
 }

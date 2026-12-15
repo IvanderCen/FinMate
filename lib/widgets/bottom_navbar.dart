@@ -36,20 +36,20 @@ class BottomNavbar extends StatelessWidget {
         child: InkWell(
           onTap: () => onItemTapped(index),
           child: Center(
-          child: ColorFiltered(
-            colorFilter: ColorFilter.mode(
-              isActive ? activeColor : inactiveColor,
-              BlendMode.srcIn,
-            ),
-            child: Image.asset(
-              asset,
-              width: 42,
-              height: 42,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
+            child: ColorFiltered(
+              colorFilter: ColorFilter.mode(
+                isActive ? activeColor : inactiveColor,
+                BlendMode.srcIn,
+              ),
+              child: Image.asset(
+                asset,
+                width: 42,
+                height: 42,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              ),
             ),
           ),
-        ),
         ),
       ),
     );
@@ -108,14 +108,14 @@ class BottomNavbar extends StatelessWidget {
               child: GestureDetector(
                 onTap: onAddTapped,
                 child: Container(
-                width: fabSize,
-                height: fabSize,
-                decoration: BoxDecoration(
-                  color: activeColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 4),
-                ),
-                child: const Icon(Icons.add, color: Colors.white, size: 32),
+                  width: fabSize,
+                  height: fabSize,
+                  decoration: BoxDecoration(
+                    color: activeColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 4),
+                  ),
+                  child: const Icon(Icons.add, color: Colors.white, size: 32),
                 ),
               ),
             ),

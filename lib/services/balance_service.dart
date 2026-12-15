@@ -16,10 +16,10 @@ class BalanceService {
     UserRepository? users,
     SavingGoalRepository? goals,
     AuthService? auth,
-  })  : _transactions = transactions ?? TransactionRepository(),
-        _users = users ?? UserRepository(),
-        _goals = goals ?? SavingGoalRepository(),
-        _auth = auth ?? AuthService();
+  }) : _transactions = transactions ?? TransactionRepository(),
+       _users = users ?? UserRepository(),
+       _goals = goals ?? SavingGoalRepository(),
+       _auth = auth ?? AuthService();
 
   final TransactionRepository _transactions;
   final UserRepository _users;

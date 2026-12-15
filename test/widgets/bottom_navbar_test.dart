@@ -2,11 +2,7 @@ import 'package:finmate/widgets/bottom_navbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget app({
-  int selected = 0,
-  ValueChanged<int>? onItem,
-  VoidCallback? onAdd,
-}) {
+Widget app({int selected = 0, ValueChanged<int>? onItem, VoidCallback? onAdd}) {
   return MaterialApp(
     home: Scaffold(
       body: Align(
@@ -28,8 +24,9 @@ void main() {
     expect(find.byIcon(Icons.add), findsOneWidget);
   });
 
-  testWidgets('menu dipetakan ke indeks 0, 1, 3, 4 (2 dipakai tombol tambah)',
-      (tester) async {
+  testWidgets('menu dipetakan ke indeks 0, 1, 3, 4 (2 dipakai tombol tambah)', (
+    tester,
+  ) async {
     final tapped = <int>[];
     await tester.pumpWidget(app(onItem: tapped.add));
 
@@ -40,8 +37,9 @@ void main() {
     expect(tapped, [0, 1, 3, 4]);
   });
 
-  testWidgets('tombol tambah memanggil onAddTapped, bukan onItemTapped',
-      (tester) async {
+  testWidgets('tombol tambah memanggil onAddTapped, bukan onItemTapped', (
+    tester,
+  ) async {
     var adds = 0;
     final items = <int>[];
     await tester.pumpWidget(app(onAdd: () => adds++, onItem: items.add));
@@ -60,8 +58,10 @@ void main() {
         .toList();
 
     const active = ColorFilter.mode(BottomNavbar.activeColor, BlendMode.srcIn);
-    const inactive =
-        ColorFilter.mode(BottomNavbar.inactiveColor, BlendMode.srcIn);
+    const inactive = ColorFilter.mode(
+      BottomNavbar.inactiveColor,
+      BlendMode.srcIn,
+    );
 
     expect(filters, [inactive, active, inactive, inactive]);
   });
@@ -94,8 +94,9 @@ void main() {
       semantik.dispose();
     });
 
-    testWidgets('mengetuk menu lewat label memanggil indeks yang benar',
-        (tester) async {
+    testWidgets('mengetuk menu lewat label memanggil indeks yang benar', (
+      tester,
+    ) async {
       final semantik = tester.ensureSemantics();
       final tapped = <int>[];
       await tester.pumpWidget(app(onItem: tapped.add));

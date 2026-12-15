@@ -1,21 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum SavingLogKind {
-  initial,
-  deposit,
-  adjustment, 
-  release, 
-}
-
+enum SavingLogKind { initial, deposit, adjustment, release }
 
 class SavingLog {
   final String id;
   final String userId;
   final String goalId;
-  final String goalTitle; 
+  final String goalTitle;
   final SavingLogKind kind;
   final int amount;
-  final int savedAfter; 
+  final int savedAfter;
   final DateTime createdAt;
 
   const SavingLog({
@@ -32,14 +26,14 @@ class SavingLog {
   bool get toGoal => amount > 0;
 
   Map<String, dynamic> toMap() => {
-        'user_id': userId,
-        'goal_id': goalId,
-        'goal_title': goalTitle,
-        'kind': kind.name,
-        'amount': amount,
-        'saved_after': savedAfter,
-        'create_at': Timestamp.fromDate(createdAt),
-      };
+    'user_id': userId,
+    'goal_id': goalId,
+    'goal_title': goalTitle,
+    'kind': kind.name,
+    'amount': amount,
+    'saved_after': savedAfter,
+    'create_at': Timestamp.fromDate(createdAt),
+  };
 
   factory SavingLog.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
       SavingLog.fromMap(doc.id, doc.data() ?? {});

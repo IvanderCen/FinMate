@@ -19,13 +19,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(
-      home: AnalisisPage(
-        transactionService: env.transactionsService,
-        categoryService: env.categoriesService,
-        budgetService: env.budgets,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnalisisPage(
+          transactionService: env.transactionsService,
+          categoryService: env.categoriesService,
+          budgetService: env.budgets,
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump();
   }
@@ -54,8 +56,9 @@ void main() {
     expect(find.textContaining('Belum ada budget untuk'), findsOneWidget);
   });
 
-  testWidgets('Atur Budget: nominal diisi lewat keypad lalu disimpan',
-      (tester) async {
+  testWidgets('Atur Budget: nominal diisi lewat keypad lalu disimpan', (
+    tester,
+  ) async {
     final env = TestEnv(
       initialBalance: 1000000,
       categories: [category(id: 'c1', name: 'Makanan')],
@@ -84,8 +87,9 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('tab Need vs Wants menampilkan kebutuhan dan keinginan',
-      (tester) async {
+  testWidgets('tab Need vs Wants menampilkan kebutuhan dan keinginan', (
+    tester,
+  ) async {
     final now = DateTime.now();
     final env = TestEnv(
       initialBalance: 1000000,
@@ -94,10 +98,20 @@ void main() {
         category(id: 'c2', name: 'Belanja', nature: TransactionNature.want),
       ],
       transactions: [
-        tx(id: '1', amount: 30000, categoryId: 'c1',
-            nature: TransactionNature.need, at: now),
-        tx(id: '2', amount: 10000, categoryId: 'c2',
-            nature: TransactionNature.want, at: now),
+        tx(
+          id: '1',
+          amount: 30000,
+          categoryId: 'c1',
+          nature: TransactionNature.need,
+          at: now,
+        ),
+        tx(
+          id: '2',
+          amount: 10000,
+          categoryId: 'c2',
+          nature: TransactionNature.want,
+          at: now,
+        ),
       ],
     );
     await open(tester, env);
@@ -113,11 +127,15 @@ void main() {
     Future<void> bukaBesar(WidgetTester tester) async {
       layarSempit(tester);
       final env = TestEnv();
-      await tester.pumpWidget(appSkala(AnalisisPage(
-        transactionService: env.transactionsService,
-        categoryService: env.categoriesService,
-        budgetService: env.budgets,
-      )));
+      await tester.pumpWidget(
+        appSkala(
+          AnalisisPage(
+            transactionService: env.transactionsService,
+            categoryService: env.categoriesService,
+            budgetService: env.budgets,
+          ),
+        ),
+      );
       await tester.pump();
       await tester.pump();
     }
@@ -134,8 +152,9 @@ void main() {
       }
     });
 
-    testWidgets('tab Need vs Wants bisa dibuka setelah digeser',
-        (tester) async {
+    testWidgets('tab Need vs Wants bisa dibuka setelah digeser', (
+      tester,
+    ) async {
       await bukaBesar(tester);
       await tester.ensureVisible(find.byKey(const ValueKey('tab-2')));
       await tester.pumpAndSettle();

@@ -5,7 +5,7 @@ import '../models/category_model.dart';
 /// Koleksi `kategori`. Setiap dokumen punya field `user_id`.
 class CategoryRepository {
   CategoryRepository({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+    : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
 
@@ -13,14 +13,13 @@ class CategoryRepository {
       _db.collection('kategori');
 
   /// Dua filter kesetaraan (==) tidak butuh composite index.
-  Query<Map<String, dynamic>> _activeOf(String uid) => _col
-      .where('user_id', isEqualTo: uid)
-      .where('delete_at', isNull: true);
+  Query<Map<String, dynamic>> _activeOf(String uid) =>
+      _col.where('user_id', isEqualTo: uid).where('delete_at', isNull: true);
 
   Stream<List<CategoryModel>> watchCategories(String uid) {
-    return _activeOf(uid).snapshots().map(
-          (snap) => snap.docs.map(CategoryModel.fromDoc).toList(),
-        );
+    return _activeOf(uid)
+        .snapshots()
+        .map((snap) => snap.docs.map(CategoryModel.fromDoc).toList());
   }
 
   Future<bool> hasAny(String uid) async {

@@ -32,14 +32,14 @@ class BudgetModel {
       '${categoryId}_$periodMonth';
 
   Map<String, dynamic> toMap() => {
-        'user_id': userId,
-        'kategori_id': categoryId,
-        'amount_limit': amountLimit,
-        'period_month': periodMonth,
-        'create_at': Timestamp.fromDate(createdAt),
-        'update_at': updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
-        'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
-      };
+    'user_id': userId,
+    'kategori_id': categoryId,
+    'amount_limit': amountLimit,
+    'period_month': periodMonth,
+    'create_at': Timestamp.fromDate(createdAt),
+    'update_at': updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
+    'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
+  };
 
   factory BudgetModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
       BudgetModel.fromMap(doc.id, doc.data() ?? {});

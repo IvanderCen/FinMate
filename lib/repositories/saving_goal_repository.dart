@@ -5,13 +5,15 @@ import '../models/saving_log.dart';
 
 class SavingGoalRepository {
   SavingGoalRepository({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+    : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
-  late final CollectionReference<Map<String, dynamic>> _col =
-      _db.collection('saving_goal');
-  late final CollectionReference<Map<String, dynamic>> _logCol =
-      _db.collection('riwayat_tabungan');
+  late final CollectionReference<Map<String, dynamic>> _col = _db.collection(
+    'saving_goal',
+  );
+  late final CollectionReference<Map<String, dynamic>> _logCol = _db.collection(
+    'riwayat_tabungan',
+  );
 
   Stream<List<SavingGoal>> watchGoals(String uid) {
     return _col
@@ -19,10 +21,10 @@ class SavingGoalRepository {
         .where('delete_at', isNull: true)
         .snapshots()
         .map((snap) {
-      final list = snap.docs.map(SavingGoal.fromDoc).toList();
-      list.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-      return list;
-    });
+          final list = snap.docs.map(SavingGoal.fromDoc).toList();
+          list.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+          return list;
+        });
   }
 
   Future<List<SavingGoal>> getActive(String uid) async {
@@ -44,7 +46,6 @@ class SavingGoalRepository {
   Future<void> update(String id, Map<String, dynamic> data) async {
     await _col.doc(id).update(data);
   }
-
 
   Stream<List<SavingLog>> watchLogs(String uid) {
     return _logCol.where('user_id', isEqualTo: uid).snapshots().map((snap) {

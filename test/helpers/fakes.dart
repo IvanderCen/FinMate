@@ -41,7 +41,8 @@ class FakeCredential extends Fake implements UserCredential {
 /// AuthRepository palsu. Set [signInError] / [registerError] untuk
 /// mensimulasikan kegagalan Firebase Auth.
 class FakeAuthRepository extends Fake implements AuthRepository {
-  FakeAuthRepository({String? uid = 'u1'}) : _user = uid == null ? null : FakeUser(uid);
+  FakeAuthRepository({String? uid = 'u1'})
+    : _user = uid == null ? null : FakeUser(uid);
 
   User? _user;
   FirebaseAuthException? signInError;
@@ -131,7 +132,7 @@ class FakeUserRepository extends Fake implements UserRepository {
 
 class FakeTransactionRepository extends Fake implements TransactionRepository {
   FakeTransactionRepository([List<TransactionModel>? items])
-      : items = items ?? [];
+    : items = items ?? [];
 
   final List<TransactionModel> items;
   final List<TransactionModel> added = [];
@@ -159,8 +160,8 @@ class FakeTransactionRepository extends Fake implements TransactionRepository {
 
 class FakeSavingGoalRepository extends Fake implements SavingGoalRepository {
   FakeSavingGoalRepository([List<SavingGoal>? goals, List<SavingLog>? logs])
-      : goals = goals ?? [],
-        logs = logs ?? [];
+    : goals = goals ?? [],
+      logs = logs ?? [];
 
   final List<SavingGoal> goals;
   final List<SavingLog> logs;
@@ -236,8 +237,10 @@ class FakeBudgetRepository extends Fake implements BudgetRepository {
 }
 
 class FakeCategoryRepository extends Fake implements CategoryRepository {
-  FakeCategoryRepository({this.hasData = false, List<CategoryModel>? categories})
-      : categories = categories ?? [];
+  FakeCategoryRepository({
+    this.hasData = false,
+    List<CategoryModel>? categories,
+  }) : categories = categories ?? [];
 
   bool hasData;
   final List<CategoryModel> categories;
@@ -261,7 +264,7 @@ class FakeCategoryRepository extends Fake implements CategoryRepository {
 /// NotificationService palsu: hanya mencatat pemanggilan.
 class FakeNotificationService extends Fake implements NotificationService {
   FakeNotificationService([List<NotificationModel>? items])
-      : items = items ?? [];
+    : items = items ?? [];
 
   final List<NotificationModel> items;
   final List<Map<String, Object?>> goalCalls = [];

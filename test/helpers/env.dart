@@ -16,9 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fakes.dart';
 
 /// Matcher: melempar AppException dengan pesan persis [message].
-Matcher throwsAppException(String message) => throwsA(
-      isA<AppException>().having((e) => e.message, 'message', message),
-    );
+Matcher throwsAppException(String message) =>
+    throwsA(isA<AppException>().having((e) => e.message, 'message', message));
 
 /// Satu paket fake + service sungguhan yang saling terhubung, supaya setiap
 /// test cukup mengatur data awalnya.
@@ -31,22 +30,22 @@ class TestEnv {
     List<CategoryModel>? categories,
     List<NotificationModel>? notificationItems,
     String? uid = 'u1',
-  })  : authRepo = FakeAuthRepository(uid: uid),
-        userRepo = FakeUserRepository(
-          user: AppUser(
-            id: 'u1',
-            name: 'Tester',
-            email: 't@mail.com',
-            initialBalance: initialBalance,
-            createdAt: DateTime(2026),
-          ),
-        ),
-        txRepo = FakeTransactionRepository(transactions),
-        goalRepo = FakeSavingGoalRepository(goals, logs),
-        categoryRepo = FakeCategoryRepository(categories: categories),
-        budgetRepo = FakeBudgetRepository(),
-        notifications = FakeNotificationService(notificationItems),
-        reminder = FakeReminderService() {
+  }) : authRepo = FakeAuthRepository(uid: uid),
+       userRepo = FakeUserRepository(
+         user: AppUser(
+           id: 'u1',
+           name: 'Tester',
+           email: 't@mail.com',
+           initialBalance: initialBalance,
+           createdAt: DateTime(2026),
+         ),
+       ),
+       txRepo = FakeTransactionRepository(transactions),
+       goalRepo = FakeSavingGoalRepository(goals, logs),
+       categoryRepo = FakeCategoryRepository(categories: categories),
+       budgetRepo = FakeBudgetRepository(),
+       notifications = FakeNotificationService(notificationItems),
+       reminder = FakeReminderService() {
     auth = AuthService(auth: authRepo, users: userRepo);
     balance = BalanceService(
       transactions: txRepo,

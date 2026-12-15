@@ -6,7 +6,6 @@ import 'package:finmate/models/notification_settings.dart';
 import 'package:finmate/models/transaction_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 void main() {
   group('BudgetModel', () {
     test('periodOf memberi format yyyy-MM dengan nol di depan', () {

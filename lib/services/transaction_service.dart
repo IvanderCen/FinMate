@@ -29,10 +29,10 @@ class TransactionService {
     NotificationService? notifications,
     BalanceService? balance,
     this._reminder,
-  })  : _repo = repo ?? TransactionRepository(),
-        _auth = auth ?? AuthService(),
-        _notifications = notifications ?? NotificationService(),
-        _balance = balance ?? BalanceService();
+  }) : _repo = repo ?? TransactionRepository(),
+       _auth = auth ?? AuthService(),
+       _notifications = notifications ?? NotificationService(),
+       _balance = balance ?? BalanceService();
 
   final TransactionRepository _repo;
   final AuthService _auth;
@@ -48,9 +48,9 @@ class TransactionService {
 
   static String _rupiah(int value) {
     final digits = value.abs().toString().replaceAllMapped(
-          RegExp(r'\B(?=(\d{3})+(?!\d))'),
-          (match) => '.',
-        );
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (match) => '.',
+    );
     return 'Rp $digits';
   }
 
@@ -59,9 +59,11 @@ class TransactionService {
 
   /// Pengingat "lupa mencatat" dihitung ulang setelah data transaksi berubah.
   void _syncReminder() {
-    unawaited((_reminder ?? ReminderService()).sync().catchError((Object e) {
-      debugPrint('Gagal memperbarui pengingat: $e');
-    }));
+    unawaited(
+      (_reminder ?? ReminderService()).sync().catchError((Object e) {
+        debugPrint('Gagal memperbarui pengingat: $e');
+      }),
+    );
   }
 
   // GET
@@ -92,9 +94,9 @@ class TransactionService {
         throw AppException(
           balance <= 0
               ? 'Saldo kamu Rp 0, jadi pengeluaran belum bisa dicatat. '
-                  'Tambahkan pemasukan dulu.'
+                    'Tambahkan pemasukan dulu.'
               : 'Saldo tidak cukup. Sisa saldo ${_rupiah(balance)}, '
-                  'pengeluaran ${_rupiah(amount)}.',
+                    'pengeluaran ${_rupiah(amount)}.',
         );
       }
     }
@@ -127,12 +129,11 @@ class TransactionService {
               when: time,
             )
             .catchError((Object e) {
-          debugPrint('Gagal membuat notifikasi budget: $e');
-        }),
+              debugPrint('Gagal membuat notifikasi budget: $e');
+            }),
       );
     }
   }
-
 
   Future<void> updateTransaction(
     TransactionModel old, {
@@ -156,9 +157,9 @@ class TransactionService {
         throw AppException(
           old.isIncome
               ? 'Nominal pemasukan tidak bisa diturunkan ke ${_rupiah(amount)} '
-                  'karena saldo akan menjadi negatif (saldo ${_rupiah(balance)}).'
+                    'karena saldo akan menjadi negatif (saldo ${_rupiah(balance)}).'
               : 'Saldo tidak cukup. Sisa saldo ${_rupiah(balance)}, '
-                  'tambahan pengeluaran ${_rupiah(-delta)}.',
+                    'tambahan pengeluaran ${_rupiah(-delta)}.',
         );
       }
     }
@@ -203,15 +204,14 @@ class TransactionService {
               when: time,
             )
             .catchError((Object e) {
-          debugPrint('Gagal membuat notifikasi budget: $e');
-        }),
+              debugPrint('Gagal membuat notifikasi budget: $e');
+            }),
       );
     }
   }
 
   // HAPUS
   Future<void> deleteTransaction(TransactionModel t) async {
-
     if (t.isIncome) {
       final balance = await currentBalance();
       if (balance - t.amount < 0) {

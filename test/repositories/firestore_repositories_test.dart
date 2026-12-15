@@ -58,14 +58,16 @@ void main() {
       expect(events.last?.email, 't@mail.com');
     });
 
-    test('merge memperbarui sebagian field tanpa menghapus yang lain',
-        () async {
-      await repo.createUser(user);
-      await repo.merge('u1', {'initial_balance': 9000});
-      final got = await repo.getUser('u1');
-      expect(got?.initialBalance, 9000);
-      expect(got?.name, 'Tester');
-    });
+    test(
+      'merge memperbarui sebagian field tanpa menghapus yang lain',
+      () async {
+        await repo.createUser(user);
+        await repo.merge('u1', {'initial_balance': 9000});
+        final got = await repo.getUser('u1');
+        expect(got?.initialBalance, 9000);
+        expect(got?.name, 'Tester');
+      },
+    );
 
     test('merge membuat dokumen bila belum ada', () async {
       await repo.merge('baru', {'name': 'Baru'});
@@ -73,13 +75,15 @@ void main() {
       expect(snap.exists, isTrue);
     });
 
-    test('touchLastActive mengisi last_active_at pada dokumen yang ada',
-        () async {
-      await repo.createUser(user);
-      await repo.touchLastActive('u1', jeda: Duration.zero);
-      final snap = await db.collection('users').doc('u1').get();
-      expect(snap.data()!.containsKey('last_active_at'), isTrue);
-    });
+    test(
+      'touchLastActive mengisi last_active_at pada dokumen yang ada',
+      () async {
+        await repo.createUser(user);
+        await repo.touchLastActive('u1', jeda: Duration.zero);
+        final snap = await db.collection('users').doc('u1').get();
+        expect(snap.data()!.containsKey('last_active_at'), isTrue);
+      },
+    );
 
     test('touchLastActive tidak membuat dokumen baru', () async {
       await repo.touchLastActive('hantu', jeda: Duration.zero);
@@ -90,10 +94,9 @@ void main() {
     test('touchLastActive dibatasi jeda untuk uid yang sama', () async {
       await repo.createUser(user.copyIdForTest('throttle'));
       await repo.touchLastActive('throttle', jeda: Duration.zero);
-      await db
-          .collection('users')
-          .doc('throttle')
-          .update({'last_active_at': FieldValue.delete()});
+      await db.collection('users').doc('throttle').update({
+        'last_active_at': FieldValue.delete(),
+      });
 
       // masih dalam jeda 5 menit -> tidak menulis lagi
       await repo.touchLastActive('throttle');
@@ -106,18 +109,20 @@ void main() {
     late TransactionRepository repo;
     setUp(() => repo = TransactionRepository(firestore: db));
 
-    test('add + getActive hanya mengembalikan milik uid dan belum dihapus',
-        () async {
-      await repo.add(tx(name: 'A'));
-      await repo.add(tx(name: 'B'));
-      await db.collection('transaksi').add({
-        ...tx(name: 'milik orang lain').toMap(),
-        'user_id': 'u2',
-      });
+    test(
+      'add + getActive hanya mengembalikan milik uid dan belum dihapus',
+      () async {
+        await repo.add(tx(name: 'A'));
+        await repo.add(tx(name: 'B'));
+        await db.collection('transaksi').add({
+          ...tx(name: 'milik orang lain').toMap(),
+          'user_id': 'u2',
+        });
 
-      final list = await repo.getActive('u1');
-      expect(list.map((t) => t.name), unorderedEquals(['A', 'B']));
-    });
+        final list = await repo.getActive('u1');
+        expect(list.map((t) => t.name), unorderedEquals(['A', 'B']));
+      },
+    );
 
     test('softDelete menyembunyikan transaksi dari getActive', () async {
       await repo.add(tx(name: 'A'));
@@ -149,19 +154,31 @@ void main() {
       expect(list.map((t) => t.name), ['baru', 'tengah', 'lama']);
     });
 
-    test('sumExpenseInMonth: hanya pengeluaran kategori & bulan terkait',
-        () async {
-      await repo.add(tx(amount: 10000, at: DateTime(2026, 10, 5)));
-      await repo.add(tx(amount: 5000, at: DateTime(2026, 10, 20)));
-      await repo.add(tx(amount: 7000, at: DateTime(2026, 9, 30)));
-      await repo.add(tx(amount: 9999, categoryId: 'lain', at: DateTime(2026, 10, 5)));
-      await repo.add(
-        tx(type: TransactionType.income, amount: 50000, at: DateTime(2026, 10, 5)),
-      );
+    test(
+      'sumExpenseInMonth: hanya pengeluaran kategori & bulan terkait',
+      () async {
+        await repo.add(tx(amount: 10000, at: DateTime(2026, 10, 5)));
+        await repo.add(tx(amount: 5000, at: DateTime(2026, 10, 20)));
+        await repo.add(tx(amount: 7000, at: DateTime(2026, 9, 30)));
+        await repo.add(
+          tx(amount: 9999, categoryId: 'lain', at: DateTime(2026, 10, 5)),
+        );
+        await repo.add(
+          tx(
+            type: TransactionType.income,
+            amount: 50000,
+            at: DateTime(2026, 10, 5),
+          ),
+        );
 
-      final total = await repo.sumExpenseInMonth('u1', 'c1', DateTime(2026, 10));
-      expect(total, 15000);
-    });
+        final total = await repo.sumExpenseInMonth(
+          'u1',
+          'c1',
+          DateTime(2026, 10),
+        );
+        expect(total, 15000);
+      },
+    );
 
     test('sumExpenseInMonth tanpa data -> 0', () async {
       expect(await repo.sumExpenseInMonth('u1', 'c1', DateTime(2026, 10)), 0);
@@ -173,15 +190,15 @@ void main() {
     setUp(() => repo = SavingGoalRepository(firestore: db));
 
     SavingLog log0(String goalId) => SavingLog(
-          id: '',
-          userId: 'u1',
-          goalId: goalId,
-          goalTitle: 'Laptop',
-          kind: SavingLogKind.deposit,
-          amount: 1000,
-          savedAfter: 1000,
-          createdAt: DateTime(2026, 10, 1),
-        );
+      id: '',
+      userId: 'u1',
+      goalId: goalId,
+      goalTitle: 'Laptop',
+      kind: SavingLogKind.deposit,
+      amount: 1000,
+      savedAfter: 1000,
+      createdAt: DateTime(2026, 10, 1),
+    );
 
     test('newId menghasilkan ID unik non-kosong', () {
       final a = repo.newId();
@@ -224,14 +241,16 @@ void main() {
       expect(await repo.watchLogs('u1').first, hasLength(1));
     });
 
-    test('softDeleteWithLog menyembunyikan target dan mencatat riwayat',
-        () async {
-      await repo.set(goal(id: 'g1', current: 500));
-      await repo.softDeleteWithLog('g1', log0('g1'));
+    test(
+      'softDeleteWithLog menyembunyikan target dan mencatat riwayat',
+      () async {
+        await repo.set(goal(id: 'g1', current: 500));
+        await repo.softDeleteWithLog('g1', log0('g1'));
 
-      expect(await repo.getActive('u1'), isEmpty);
-      expect(await repo.watchLogs('u1').first, hasLength(1));
-    });
+        expect(await repo.getActive('u1'), isEmpty);
+        expect(await repo.watchLogs('u1').first, hasLength(1));
+      },
+    );
 
     test('softDelete tanpa log', () async {
       await repo.set(goal(id: 'g1'));
@@ -253,13 +272,13 @@ void main() {
     setUp(() => repo = BudgetRepository(firestore: db));
 
     BudgetModel budget(String cat, String period, int limit) => BudgetModel(
-          id: BudgetModel.idFor(cat, period),
-          userId: 'u1',
-          categoryId: cat,
-          amountLimit: limit,
-          periodMonth: period,
-          createdAt: DateTime(2026, 10, 1),
-        );
+      id: BudgetModel.idFor(cat, period),
+      userId: 'u1',
+      categoryId: cat,
+      amountLimit: limit,
+      periodMonth: period,
+      createdAt: DateTime(2026, 10, 1),
+    );
 
     test('applyChanges menyimpan budget baru', () async {
       await repo.applyChanges(
@@ -358,17 +377,23 @@ void main() {
     setUp(() => repo = NotificationRepository(firestore: db));
 
     NotificationModel notif(String id, DateTime date) => NotificationModel(
-          id: id,
-          userId: 'u1',
-          title: 'Judul $id',
-          message: 'Pesan',
-          type: NotificationType.budget,
-          date: date,
-        );
+      id: id,
+      userId: 'u1',
+      title: 'Judul $id',
+      message: 'Pesan',
+      type: NotificationType.budget,
+      date: date,
+    );
 
     test('createIfAbsent: pertama true, kedua (ID sama) false', () async {
-      expect(await repo.createIfAbsent(notif('n1', DateTime(2026, 10, 1))), isTrue);
-      expect(await repo.createIfAbsent(notif('n1', DateTime(2026, 10, 2))), isFalse);
+      expect(
+        await repo.createIfAbsent(notif('n1', DateTime(2026, 10, 1))),
+        isTrue,
+      );
+      expect(
+        await repo.createIfAbsent(notif('n1', DateTime(2026, 10, 2))),
+        isFalse,
+      );
       final snap = await db.collection('notifikasi').get();
       expect(snap.docs, hasLength(1));
     });
@@ -389,10 +414,10 @@ void main() {
 
 extension on AppUser {
   AppUser copyIdForTest(String newId) => AppUser(
-        id: newId,
-        name: name,
-        email: email,
-        initialBalance: initialBalance,
-        createdAt: createdAt,
-      );
+    id: newId,
+    name: name,
+    email: email,
+    initialBalance: initialBalance,
+    createdAt: createdAt,
+  );
 }

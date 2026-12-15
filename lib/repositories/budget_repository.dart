@@ -5,11 +5,12 @@ import '../models/budget_model.dart';
 /// Koleksi `budget`. Setiap dokumen punya field `user_id`.
 class BudgetRepository {
   BudgetRepository({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+    : _db = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('budget');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('budget');
 
   /// Tiga filter kesetaraan (==) tidak butuh composite index.
   Stream<List<BudgetModel>> watchBudgets(String uid, String periodMonth) {

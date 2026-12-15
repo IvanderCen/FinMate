@@ -60,8 +60,9 @@ void main() {
     );
   });
 
-  testWidgets('saldo = saldo awal + pemasukan - pengeluaran - tabungan',
-      (tester) async {
+  testWidgets('saldo = saldo awal + pemasukan - pengeluaran - tabungan', (
+    tester,
+  ) async {
     final now = DateTime.now();
     final env = TestEnv(
       initialBalance: 1000000,
@@ -82,8 +83,9 @@ void main() {
     expect(find.text('Rp 200.000'), findsWidgets);
   });
 
-  testWidgets('tombol mata menyembunyikan dan menampilkan saldo',
-      (tester) async {
+  testWidgets('tombol mata menyembunyikan dan menampilkan saldo', (
+    tester,
+  ) async {
     final env = TestEnv(initialBalance: 750000);
     await open(tester, env);
 
@@ -123,8 +125,12 @@ void main() {
       transactions: [tx(at: DateTime.now())],
       goals: [goal()],
     );
-    await open(tester, env,
-        onTargets: () => targets++, onTransactions: () => transactions++);
+    await open(
+      tester,
+      env,
+      onTargets: () => targets++,
+      onTransactions: () => transactions++,
+    );
 
     final seeAll = find.text('Lihat Semuanya');
     expect(seeAll, findsWidgets);
@@ -150,8 +156,7 @@ void main() {
     expect(find.text('T'), findsOneWidget);
   });
 
-  testWidgets('foto base64 rusak tidak membuat halaman crash',
-      (tester) async {
+  testWidgets('foto base64 rusak tidak membuat halaman crash', (tester) async {
     final controller = StreamController<String?>();
     addTearDown(controller.close);
     await open(tester, TestEnv(), photo: controller.stream);

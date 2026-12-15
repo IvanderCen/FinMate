@@ -12,12 +12,16 @@ void main() {
       final c = TextEditingController();
       addTearDown(c.dispose);
 
-      await tester.pumpWidget(host(KolomInput(
-        label: 'Email',
-        hint: 'Masukkan email',
-        ikon: Icons.email_outlined,
-        controller: c,
-      )));
+      await tester.pumpWidget(
+        host(
+          KolomInput(
+            label: 'Email',
+            hint: 'Masukkan email',
+            ikon: Icons.email_outlined,
+            controller: c,
+          ),
+        ),
+      );
 
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Masukkan email'), findsOneWidget);
@@ -28,46 +32,62 @@ void main() {
       final c = TextEditingController();
       addTearDown(c.dispose);
 
-      await tester.pumpWidget(host(KolomInput(
-        label: 'Nama',
-        hint: 'Nama lengkap',
-        ikon: Icons.person_outline,
-        controller: c,
-      )));
+      await tester.pumpWidget(
+        host(
+          KolomInput(
+            label: 'Nama',
+            hint: 'Nama lengkap',
+            ikon: Icons.person_outline,
+            controller: c,
+          ),
+        ),
+      );
 
       await tester.enterText(find.byType(TextField), 'Budi');
       expect(c.text, 'Budi');
     });
 
-    testWidgets('kolom biasa tidak punya tombol lihat password',
-        (tester) async {
+    testWidgets('kolom biasa tidak punya tombol lihat password', (
+      tester,
+    ) async {
       final c = TextEditingController();
       addTearDown(c.dispose);
 
-      await tester.pumpWidget(host(KolomInput(
-        label: 'Email',
-        hint: 'x',
-        ikon: Icons.email_outlined,
-        controller: c,
-      )));
+      await tester.pumpWidget(
+        host(
+          KolomInput(
+            label: 'Email',
+            hint: 'x',
+            ikon: Icons.email_outlined,
+            controller: c,
+          ),
+        ),
+      );
 
       expect(find.byIcon(Icons.visibility_outlined), findsNothing);
-      expect(tester.widget<TextField>(find.byType(TextField)).obscureText,
-          isFalse);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).obscureText,
+        isFalse,
+      );
     });
 
-    testWidgets('kolom password tersembunyi lalu bisa ditampilkan',
-        (tester) async {
+    testWidgets('kolom password tersembunyi lalu bisa ditampilkan', (
+      tester,
+    ) async {
       final c = TextEditingController();
       addTearDown(c.dispose);
 
-      await tester.pumpWidget(host(KolomInput(
-        label: 'Password',
-        hint: 'x',
-        ikon: Icons.lock_outline,
-        controller: c,
-        password: true,
-      )));
+      await tester.pumpWidget(
+        host(
+          KolomInput(
+            label: 'Password',
+            hint: 'x',
+            ikon: Icons.lock_outline,
+            controller: c,
+            password: true,
+          ),
+        ),
+      );
 
       TextField field() => tester.widget<TextField>(find.byType(TextField));
       expect(field().obscureText, isTrue);
@@ -86,25 +106,31 @@ void main() {
       final c = TextEditingController();
       addTearDown(c.dispose);
 
-      await tester.pumpWidget(host(KolomInput(
-        label: 'Email',
-        hint: 'x',
-        ikon: Icons.email_outlined,
-        controller: c,
-        tipe: TextInputType.emailAddress,
-      )));
+      await tester.pumpWidget(
+        host(
+          KolomInput(
+            label: 'Email',
+            hint: 'x',
+            ikon: Icons.email_outlined,
+            controller: c,
+            tipe: TextInputType.emailAddress,
+          ),
+        ),
+      );
 
-      expect(tester.widget<TextField>(find.byType(TextField)).keyboardType,
-          TextInputType.emailAddress);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).keyboardType,
+        TextInputType.emailAddress,
+      );
     });
   });
 
   group('TombolUtama', () {
     testWidgets('menampilkan teks dan memanggil onPressed', (tester) async {
       var taps = 0;
-      await tester.pumpWidget(host(
-        TombolUtama(teks: 'Masuk', onPressed: () => taps++),
-      ));
+      await tester.pumpWidget(
+        host(TombolUtama(teks: 'Masuk', onPressed: () => taps++)),
+      );
 
       expect(find.text('Masuk'), findsOneWidget);
       await tester.tap(find.byType(ElevatedButton));
@@ -112,12 +138,14 @@ void main() {
     });
 
     testWidgets('lebar penuh dengan tinggi 46', (tester) async {
-      await tester.pumpWidget(host(
-        SizedBox(
-          width: 300,
-          child: TombolUtama(teks: 'Masuk', onPressed: () {}),
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 300,
+            child: TombolUtama(teks: 'Masuk', onPressed: () {}),
+          ),
         ),
-      ));
+      );
       final size = tester.getSize(find.byType(TombolUtama));
       expect(size.width, 300);
       expect(size.height, 46);
@@ -125,27 +153,30 @@ void main() {
   });
 
   group('appBarKembali', () {
-    testWidgets('menampilkan judul dan tombol kembali menutup halaman',
-        (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (ctx) => Scaffold(
-                      appBar: appBarKembali(ctx, 'Lupa Password'),
-                      body: const Text('halaman kedua'),
+    testWidgets('menampilkan judul dan tombol kembali menutup halaman', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (ctx) => Scaffold(
+                        appBar: appBarKembali(ctx, 'Lupa Password'),
+                        body: const Text('halaman kedua'),
+                      ),
                     ),
                   ),
+                  child: const Text('buka'),
                 ),
-                child: const Text('buka'),
               ),
             ),
           ),
         ),
-      ));
+      );
 
       await tester.tap(find.text('buka'));
       await tester.pumpAndSettle();
@@ -160,7 +191,11 @@ void main() {
   });
 
   test('authStyle memakai ukuran, bobot, dan warna yang diminta', () {
-    final style = authStyle(size: 18, weight: FontWeight.w700, color: Colors.red);
+    final style = authStyle(
+      size: 18,
+      weight: FontWeight.w700,
+      color: Colors.red,
+    );
     expect(style.fontSize, 18);
     expect(style.fontWeight, FontWeight.w700);
     expect(style.color, Colors.red);

@@ -46,8 +46,18 @@ String formatTransactionTime(DateTime d, {DateTime? now}) {
 }
 
 const List<String> _satuan = [
-  '', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan',
-  'sembilan', 'sepuluh', 'sebelas',
+  '',
+  'satu',
+  'dua',
+  'tiga',
+  'empat',
+  'lima',
+  'enam',
+  'tujuh',
+  'delapan',
+  'sembilan',
+  'sepuluh',
+  'sebelas',
 ];
 
 String _sisa(int sisa) => sisa == 0 ? '' : ' ${_terbilang(sisa)}';

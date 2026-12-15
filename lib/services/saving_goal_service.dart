@@ -15,10 +15,10 @@ class SavingGoalService {
     AuthService? auth,
     NotificationService? notifications,
     BalanceService? balance,
-  })  : _repo = repo ?? SavingGoalRepository(),
-        _auth = auth ?? AuthService(),
-        _notifications = notifications ?? NotificationService(),
-        _balance = balance ?? BalanceService();
+  }) : _repo = repo ?? SavingGoalRepository(),
+       _auth = auth ?? AuthService(),
+       _notifications = notifications ?? NotificationService(),
+       _balance = balance ?? BalanceService();
 
   final SavingGoalRepository _repo;
   final AuthService _auth;
@@ -52,9 +52,9 @@ class SavingGoalService {
 
   static String _rupiah(int value) {
     final digits = value.abs().toString().replaceAllMapped(
-          RegExp(r'\B(?=(\d{3})+(?!\d))'),
-          (match) => '.',
-        );
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (match) => '.',
+    );
     return 'Rp $digits';
   }
 
@@ -66,9 +66,9 @@ class SavingGoalService {
       throw AppException(
         balance <= 0
             ? 'Saldo kamu Rp 0, jadi belum bisa menyisihkan tabungan. '
-                'Tambahkan pemasukan atau atur saldo awal dulu.'
+                  'Tambahkan pemasukan atau atur saldo awal dulu.'
             : 'Saldo tidak cukup. Sisa saldo ${_rupiah(balance)}, '
-                'tabungan ${_rupiah(needed)}.',
+                  'tabungan ${_rupiah(needed)}.',
       );
     }
   }
@@ -118,12 +118,14 @@ class SavingGoalService {
         : null;
     await _repo.setWithLog(goal, log).timeout(_writeTimeout, onTimeout: () {});
 
-    _fireAndForget(_notifications.checkGoalProgress(
-      goalId: goal.id,
-      title: goal.title,
-      before: 0,
-      after: goal.progress,
-    ));
+    _fireAndForget(
+      _notifications.checkGoalProgress(
+        goalId: goal.id,
+        title: goal.title,
+        before: 0,
+        after: goal.progress,
+      ),
+    );
   }
 
   Future<void> updateGoal(
@@ -158,26 +160,25 @@ class SavingGoalService {
           )
         : null;
 
-    await _repo.updateWithLog(
-      old.id,
-      {
-        'title': updated.title,
-        'target_amount': updated.targetAmount,
-        'current_amount': updated.currentAmount,
-        'deadline': updated.toMap()['deadline'],
-        'update_at': updated.toMap()['update_at'],
-      },
-      log,
-    ).timeout(_writeTimeout, onTimeout: () {});
+    await _repo
+        .updateWithLog(old.id, {
+          'title': updated.title,
+          'target_amount': updated.targetAmount,
+          'current_amount': updated.currentAmount,
+          'deadline': updated.toMap()['deadline'],
+          'update_at': updated.toMap()['update_at'],
+        }, log)
+        .timeout(_writeTimeout, onTimeout: () {});
 
-    _fireAndForget(_notifications.checkGoalProgress(
-      goalId: old.id,
-      title: updated.title,
-      before: old.progress,
-      after: updated.progress,
-    ));
+    _fireAndForget(
+      _notifications.checkGoalProgress(
+        goalId: old.id,
+        title: updated.title,
+        before: old.progress,
+        after: updated.progress,
+      ),
+    );
   }
-
 
   Future<void> addSavings(SavingGoal goal, {required int amount}) async {
     if (amount <= 0) {
@@ -205,30 +206,33 @@ class SavingGoalService {
       updatedAt: DateTime.now(),
     );
 
-    await _repo.updateWithLog(
-      goal.id,
-      {
-        'current_amount': updated.currentAmount,
-        'update_at': updated.toMap()['update_at'],
-      },
-      _makeLog(
-        goalId: goal.id,
-        goalTitle: goal.title,
-        kind: SavingLogKind.deposit,
-        amount: amount,
-        savedAfter: updated.currentAmount,
-      ),
-    ).timeout(_writeTimeout, onTimeout: () {});
+    await _repo
+        .updateWithLog(
+          goal.id,
+          {
+            'current_amount': updated.currentAmount,
+            'update_at': updated.toMap()['update_at'],
+          },
+          _makeLog(
+            goalId: goal.id,
+            goalTitle: goal.title,
+            kind: SavingLogKind.deposit,
+            amount: amount,
+            savedAfter: updated.currentAmount,
+          ),
+        )
+        .timeout(_writeTimeout, onTimeout: () {});
 
-    _fireAndForget(_notifications.checkGoalProgress(
-      goalId: goal.id,
-      title: goal.title,
-      before: goal.progress,
-      after: updated.progress,
-    ));
+    _fireAndForget(
+      _notifications.checkGoalProgress(
+        goalId: goal.id,
+        title: goal.title,
+        before: goal.progress,
+        after: updated.progress,
+      ),
+    );
   }
 
- 
   Future<void> deleteGoal(SavingGoal goal) {
     final log = goal.currentAmount > 0
         ? _makeLog(
@@ -245,8 +249,10 @@ class SavingGoalService {
   }
 
   void _fireAndForget(Future<void> task) {
-    unawaited(task.catchError((Object e) {
-      debugPrint('Gagal membuat notifikasi: $e');
-    }));
+    unawaited(
+      task.catchError((Object e) {
+        debugPrint('Gagal membuat notifikasi: $e');
+      }),
+    );
   }
 }

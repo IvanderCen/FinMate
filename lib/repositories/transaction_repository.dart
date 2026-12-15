@@ -4,7 +4,7 @@ import '../models/transaction_model.dart';
 
 class TransactionRepository {
   TransactionRepository({FirebaseFirestore? firestore})
-      : _col = (firestore ?? FirebaseFirestore.instance).collection('transaksi');
+    : _col = (firestore ?? FirebaseFirestore.instance).collection('transaksi');
 
   final CollectionReference<Map<String, dynamic>> _col;
 
@@ -14,10 +14,10 @@ class TransactionRepository {
         .where('delete_at', isNull: true)
         .snapshots()
         .map((snap) {
-      final list = snap.docs.map(TransactionModel.fromDoc).toList();
-      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return list;
-    });
+          final list = snap.docs.map(TransactionModel.fromDoc).toList();
+          list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return list;
+        });
   }
 
   Future<int> sumExpenseInMonth(

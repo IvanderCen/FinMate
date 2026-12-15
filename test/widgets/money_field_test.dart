@@ -23,22 +23,24 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: Padding(
-          padding: const EdgeInsets.all(16),
-          child: MoneyField(
-            controller: controller,
-            label: 'Saldo Awal (Rp)',
-            sheetTitle: 'Judul Keypad',
-            icon: Icons.savings_outlined,
-            enabled: enabled,
-            zeroLabel: zeroLabel,
-            hint: hint,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: MoneyField(
+              controller: controller,
+              label: 'Saldo Awal (Rp)',
+              sheetTitle: 'Judul Keypad',
+              icon: Icons.savings_outlined,
+              enabled: enabled,
+              zeroLabel: zeroLabel,
+              hint: hint,
+            ),
           ),
         ),
       ),
-    ));
+    );
   }
 
   testWidgets('kosong: label dan petunjuk tampil', (tester) async {
@@ -59,8 +61,9 @@ void main() {
     expect(find.text('Ketuk untuk mengisi'), findsNothing);
   });
 
-  testWidgets('berubah mengikuti controller yang diisi dari luar',
-      (tester) async {
+  testWidgets('berubah mengikuti controller yang diisi dari luar', (
+    tester,
+  ) async {
     await tampil(tester);
     controller.text = '250000';
     await tester.pump();
@@ -70,8 +73,9 @@ void main() {
     expect(find.text('Ketuk untuk mengisi'), findsOneWidget);
   });
 
-  testWidgets('diketuk: keypad terbuka dan hasilnya masuk ke controller',
-      (tester) async {
+  testWidgets('diketuk: keypad terbuka dan hasilnya masuk ke controller', (
+    tester,
+  ) async {
     await tampil(tester);
     await tester.tap(find.byType(MoneyField));
     await tester.pumpAndSettle();
@@ -96,8 +100,9 @@ void main() {
     expect(find.text('Rp 40.000'), findsWidgets);
   });
 
-  testWidgets('menutup keypad tanpa simpan tidak mengubah nilai',
-      (tester) async {
+  testWidgets('menutup keypad tanpa simpan tidak mengubah nilai', (
+    tester,
+  ) async {
     controller.text = '40000';
     await tampil(tester);
     await tester.tap(find.byType(MoneyField));
@@ -109,8 +114,7 @@ void main() {
     expect(controller.text, '40000');
   });
 
-  testWidgets('zeroLabel memungkinkan nilai dikembalikan ke 0',
-      (tester) async {
+  testWidgets('zeroLabel memungkinkan nilai dikembalikan ke 0', (tester) async {
     controller.text = '40000';
     await tampil(tester, zeroLabel: 'Setel ke Rp 0');
     await tester.tap(find.byType(MoneyField));
@@ -135,9 +139,7 @@ void main() {
     controller.text = '75000';
     await tampil(tester);
     expect(
-      find.bySemanticsLabel(
-        'Saldo Awal (Rp), Rp 75.000, ketuk untuk mengubah',
-      ),
+      find.bySemanticsLabel('Saldo Awal (Rp), Rp 75.000, ketuk untuk mengubah'),
       findsOneWidget,
     );
     semantik.dispose();

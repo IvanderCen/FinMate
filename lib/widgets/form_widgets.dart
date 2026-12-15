@@ -50,10 +50,7 @@ class _KolomInputState extends State<KolomInput> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.label,
-          style: authStyle(size: 12, weight: FontWeight.w500),
-        ),
+        Text(widget.label, style: authStyle(size: 12, weight: FontWeight.w500)),
         const SizedBox(height: 8),
         TextField(
           controller: widget.controller,
@@ -115,7 +112,11 @@ class TombolUtama extends StatelessWidget {
         ),
         child: Text(
           teks,
-          style: authStyle(size: 14, weight: FontWeight.w500, color: Colors.white),
+          style: authStyle(
+            size: 14,
+            weight: FontWeight.w500,
+            color: Colors.white,
+          ),
         ),
       ),
     );
@@ -133,9 +134,6 @@ AppBar appBarKembali(BuildContext context, String judul) {
       icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: warnaJudul),
       onPressed: () => Navigator.pop(context),
     ),
-    title: Text(
-      judul,
-      style: authStyle(size: 22, weight: FontWeight.w600),
-    ),
+    title: Text(judul, style: authStyle(size: 22, weight: FontWeight.w600)),
   );
 }

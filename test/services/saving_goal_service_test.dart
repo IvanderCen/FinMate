@@ -28,13 +28,18 @@ void main() {
 
     test('tabungan awal negatif atau melebihi target', () async {
       final env = TestEnv(initialBalance: 1000000);
-      const msg = 'Tabungan terkumpul tidak boleh negatif atau melebihi target.';
+      const msg =
+          'Tabungan terkumpul tidak boleh negatif atau melebihi target.';
       await expectLater(
         env.savings.addGoal(title: 'A', targetAmount: 1000, currentAmount: -1),
         throwsAppException(msg),
       );
       await expectLater(
-        env.savings.addGoal(title: 'A', targetAmount: 1000, currentAmount: 1001),
+        env.savings.addGoal(
+          title: 'A',
+          targetAmount: 1000,
+          currentAmount: 1001,
+        ),
         throwsAppException(msg),
       );
     });
@@ -44,7 +49,11 @@ void main() {
     test('saldo 0 menolak tabungan awal', () async {
       final env = TestEnv();
       await expectLater(
-        env.savings.addGoal(title: 'A', targetAmount: 5000, currentAmount: 1000),
+        env.savings.addGoal(
+          title: 'A',
+          targetAmount: 5000,
+          currentAmount: 1000,
+        ),
         throwsAppException(
           'Saldo kamu Rp 0, jadi belum bisa menyisihkan tabungan. '
           'Tambahkan pemasukan atau atur saldo awal dulu.',
@@ -206,8 +215,12 @@ void main() {
     test('validasi nama kosong', () async {
       final env = TestEnv(initialBalance: 100000);
       await expectLater(
-        env.savings.updateGoal(goal(),
-            title: '', targetAmount: 1000, currentAmount: 0),
+        env.savings.updateGoal(
+          goal(),
+          title: '',
+          targetAmount: 1000,
+          currentAmount: 0,
+        ),
         throwsAppException('Nama target belum diisi.'),
       );
     });
@@ -217,8 +230,12 @@ void main() {
       final env = TestEnv(initialBalance: 450000, goals: [old]);
       // saldo tersedia = 450.000 - 400.000 = 50.000
       await expectLater(
-        env.savings.updateGoal(old,
-            title: 'Laptop', targetAmount: 1000000, currentAmount: 500000),
+        env.savings.updateGoal(
+          old,
+          title: 'Laptop',
+          targetAmount: 1000000,
+          currentAmount: 500000,
+        ),
         throwsAppException(
           'Saldo tidak cukup. Sisa saldo Rp 50.000, tabungan Rp 100.000.',
         ),
@@ -228,8 +245,12 @@ void main() {
     test('menaikkan tabungan mencatat penyesuaian positif', () async {
       final old = goal(target: 1000000, current: 100000);
       final env = TestEnv(initialBalance: 1000000, goals: [old]);
-      await env.savings.updateGoal(old,
-          title: 'Laptop Baru', targetAmount: 1000000, currentAmount: 300000);
+      await env.savings.updateGoal(
+        old,
+        title: 'Laptop Baru',
+        targetAmount: 1000000,
+        currentAmount: 300000,
+      );
 
       expect(env.goalRepo.updatedData!['title'], 'Laptop Baru');
       expect(env.goalRepo.updatedData!['current_amount'], 300000);
@@ -242,8 +263,12 @@ void main() {
     test('menurunkan tabungan tanpa cek saldo, penyesuaian negatif', () async {
       final old = goal(target: 1000000, current: 300000);
       final env = TestEnv(goals: [old]); // saldo awal 0
-      await env.savings.updateGoal(old,
-          title: 'Laptop', targetAmount: 1000000, currentAmount: 100000);
+      await env.savings.updateGoal(
+        old,
+        title: 'Laptop',
+        targetAmount: 1000000,
+        currentAmount: 100000,
+      );
 
       final l = env.goalRepo.updatedLog!;
       expect(l.amount, -200000);
@@ -253,8 +278,12 @@ void main() {
     test('tanpa perubahan jumlah tidak membuat log', () async {
       final old = goal(target: 1000000, current: 300000);
       final env = TestEnv(initialBalance: 300000, goals: [old]);
-      await env.savings.updateGoal(old,
-          title: 'Ganti Nama', targetAmount: 2000000, currentAmount: 300000);
+      await env.savings.updateGoal(
+        old,
+        title: 'Ganti Nama',
+        targetAmount: 2000000,
+        currentAmount: 300000,
+      );
 
       expect(env.goalRepo.updatedLog, isNull);
       expect(env.goalRepo.updatedData!['target_amount'], 2000000);

@@ -34,7 +34,9 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     });
 
     WidgetsBinding.instance.addObserver(this);
-    _tapSub = LocalNotificationService.instance.taps.listen(_openFromNotification);
+    _tapSub = LocalNotificationService.instance.taps.listen(
+      _openFromNotification,
+    );
     _setupReminders();
   }
 
@@ -95,9 +97,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   }
 
   void _handleAddTransaction() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const TambahTransaksi()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (context) => const TambahTransaksi()));
   }
 
   @override

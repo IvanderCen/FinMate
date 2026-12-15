@@ -92,7 +92,10 @@ class PillTabs extends StatelessWidget {
           ),
           child: Container(
             margin: const EdgeInsets.all(_margin),
-            padding: const EdgeInsets.symmetric(horizontal: _padH, vertical: 10),
+            padding: const EdgeInsets.symmetric(
+              horizontal: _padH,
+              vertical: 10,
+            ),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: aktif ? activeColor : Colors.transparent,

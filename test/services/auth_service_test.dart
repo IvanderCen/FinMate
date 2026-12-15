@@ -28,7 +28,10 @@ void main() {
     });
 
     test('melempar AppException bila belum login', () {
-      final s = AuthService(auth: FakeAuthRepository(uid: null), users: userRepo);
+      final s = AuthService(
+        auth: FakeAuthRepository(uid: null),
+        users: userRepo,
+      );
       expect(() => s.uid, throwsAppException('Kamu belum login.'));
     });
   });
@@ -124,8 +127,13 @@ void main() {
     });
 
     test('email sudah dipakai -> pesan ramah, profil tidak dibuat', () async {
-      authRepo.registerError = FirebaseAuthException(code: 'email-already-in-use');
-      await expectLater(register(), throwsAppException('Email sudah terdaftar.'));
+      authRepo.registerError = FirebaseAuthException(
+        code: 'email-already-in-use',
+      );
+      await expectLater(
+        register(),
+        throwsAppException('Email sudah terdaftar.'),
+      );
       expect(userRepo.created, isNull);
     });
 
@@ -179,7 +187,10 @@ void main() {
     }
 
     test('belum login ditolak', () async {
-      final s = AuthService(auth: FakeAuthRepository(uid: null), users: userRepo);
+      final s = AuthService(
+        auth: FakeAuthRepository(uid: null),
+        users: userRepo,
+      );
       await expectLater(
         s.changePassword(
           oldPassword: 'a',
@@ -242,16 +253,21 @@ void main() {
     });
 
     test('perlu login ulang', () async {
-      authRepo.updatePasswordError =
-          FirebaseAuthException(code: 'requires-recent-login');
+      authRepo.updatePasswordError = FirebaseAuthException(
+        code: 'requires-recent-login',
+      );
       await expectLater(
         change(),
-        throwsAppException('Sesi sudah lama. Silakan login ulang lalu coba lagi.'),
+        throwsAppException(
+          'Sesi sudah lama. Silakan login ulang lalu coba lagi.',
+        ),
       );
     });
 
     test('password lemah dari server memakai pesan umum', () async {
-      authRepo.updatePasswordError = FirebaseAuthException(code: 'weak-password');
+      authRepo.updatePasswordError = FirebaseAuthException(
+        code: 'weak-password',
+      );
       await expectLater(
         change(),
         throwsAppException('Password terlalu lemah (minimal 6 karakter).'),

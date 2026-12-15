@@ -58,13 +58,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(
-      home: RiwayatTransaksi(
-        transactionService: env.transactionsService,
-        categoryService: env.categoriesService,
-        goalService: env.savings,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RiwayatTransaksi(
+          transactionService: env.transactionsService,
+          categoryService: env.categoriesService,
+          goalService: env.savings,
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump();
   }
@@ -75,8 +77,9 @@ void main() {
     expect(find.text('Belum ada transaksi'), findsOneWidget);
   });
 
-  testWidgets('tab Semua menampilkan transaksi dan catatan tabungan',
-      (tester) async {
+  testWidgets('tab Semua menampilkan transaksi dan catatan tabungan', (
+    tester,
+  ) async {
     await open(tester, envWithData());
     expect(find.text('Kopi susu'), findsOneWidget);
     expect(find.text('Gaji bulanan'), findsOneWidget);
@@ -102,8 +105,9 @@ void main() {
     expect(find.text('Gaji bulanan'), findsNothing);
   });
 
-  testWidgets('tab Tabungan hanya menampilkan catatan tabungan',
-      (tester) async {
+  testWidgets('tab Tabungan hanya menampilkan catatan tabungan', (
+    tester,
+  ) async {
     await open(tester, envWithData());
     await tester.tap(find.text('Tabungan').first);
     await tester.pump();
@@ -134,8 +138,9 @@ void main() {
     expect(find.byIcon(Icons.tune), findsNothing);
   });
 
-  testWidgets('mengetuk transaksi membuka detail dengan Edit dan Hapus',
-      (tester) async {
+  testWidgets('mengetuk transaksi membuka detail dengan Edit dan Hapus', (
+    tester,
+  ) async {
     await open(tester, envWithData());
     await tester.tap(find.text('Kopi susu'));
     await tester.pumpAndSettle();
@@ -146,8 +151,9 @@ void main() {
     expect(find.text('Hapus'), findsOneWidget);
   });
 
-  testWidgets('hapus: konfirmasi lalu transaksi di-soft-delete',
-      (tester) async {
+  testWidgets('hapus: konfirmasi lalu transaksi di-soft-delete', (
+    tester,
+  ) async {
     final env = envWithData();
     await open(tester, env);
 
@@ -186,17 +192,22 @@ void main() {
     Future<void> bukaBesar(WidgetTester tester) async {
       layarSempit(tester);
       final env = TestEnv();
-      await tester.pumpWidget(appSkala(RiwayatTransaksi(
-        transactionService: env.transactionsService,
-        categoryService: env.categoriesService,
-        goalService: env.savings,
-      )));
+      await tester.pumpWidget(
+        appSkala(
+          RiwayatTransaksi(
+            transactionService: env.transactionsService,
+            categoryService: env.categoriesService,
+            goalService: env.savings,
+          ),
+        ),
+      );
       await tester.pump();
       await tester.pump();
     }
 
-    testWidgets('filter kategori tidak terpotong dan tidak overflow',
-        (tester) async {
+    testWidgets('filter kategori tidak terpotong dan tidak overflow', (
+      tester,
+    ) async {
       await bukaBesar(tester);
       expect(tester.takeException(), isNull);
       for (final l in ['Semua', 'Pemasukan', 'Pengeluaran', 'Tabungan']) {
@@ -208,8 +219,7 @@ void main() {
       }
     });
 
-    testWidgets('filter Tabungan bisa dipilih setelah digeser',
-        (tester) async {
+    testWidgets('filter Tabungan bisa dipilih setelah digeser', (tester) async {
       await bukaBesar(tester);
       await tester.ensureVisible(find.byKey(const ValueKey('tab-3')));
       await tester.pumpAndSettle();

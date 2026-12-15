@@ -11,5 +11,7 @@ void disableFontDownloads() {
 
 /// Membungkus [child] dengan MaterialApp + Scaffold.
 Widget host(Widget child) {
-  return MaterialApp(home: Scaffold(body: Center(child: child)));
+  return MaterialApp(
+    home: Scaffold(body: Center(child: child)),
+  );
 }

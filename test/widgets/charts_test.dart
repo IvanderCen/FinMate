@@ -9,15 +9,20 @@ void main() {
   setUpAll(disableFontDownloads);
 
   group('DonutChart', () {
-    testWidgets('menampilkan teks di tengah dan memakai ukuran yang diminta',
-        (tester) async {
-      await tester.pumpWidget(host(const DonutChart(
-        values: [75, 25],
-        colors: [Colors.blue, Colors.orange],
-        centerTitle: 'Kebutuhan',
-        centerValue: '75%',
-        size: 200,
-      )));
+    testWidgets('menampilkan teks di tengah dan memakai ukuran yang diminta', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          const DonutChart(
+            values: [75, 25],
+            colors: [Colors.blue, Colors.orange],
+            centerTitle: 'Kebutuhan',
+            centerValue: '75%',
+            size: 200,
+          ),
+        ),
+      );
 
       expect(find.text('Kebutuhan'), findsOneWidget);
       expect(find.text('75%'), findsOneWidget);
@@ -25,33 +30,43 @@ void main() {
     });
 
     testWidgets('semua nilai 0 tetap tergambar tanpa error', (tester) async {
-      await tester.pumpWidget(host(const DonutChart(
-        values: [0, 0],
-        colors: [Colors.blue, Colors.orange],
-        centerTitle: 'Kosong',
-        centerValue: '0%',
-      )));
+      await tester.pumpWidget(
+        host(
+          const DonutChart(
+            values: [0, 0],
+            colors: [Colors.blue, Colors.orange],
+            centerTitle: 'Kosong',
+            centerValue: '0%',
+          ),
+        ),
+      );
       expect(tester.takeException(), isNull);
       expect(find.text('Kosong'), findsOneWidget);
     });
 
     testWidgets('daftar nilai kosong tidak membuat error', (tester) async {
-      await tester.pumpWidget(host(const DonutChart(
-        values: [],
-        colors: [],
-        centerTitle: 'x',
-        centerValue: 'y',
-      )));
+      await tester.pumpWidget(
+        host(
+          const DonutChart(
+            values: [],
+            colors: [],
+            centerTitle: 'x',
+            centerValue: 'y',
+          ),
+        ),
+      );
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('bisa dibangun ulang dengan nilai berbeda', (tester) async {
-      Widget chart(List<double> v) => host(DonutChart(
-            values: v,
-            colors: const [Colors.blue, Colors.orange],
-            centerTitle: 't',
-            centerValue: 'v',
-          ));
+      Widget chart(List<double> v) => host(
+        DonutChart(
+          values: v,
+          colors: const [Colors.blue, Colors.orange],
+          centerTitle: 't',
+          centerValue: 'v',
+        ),
+      );
       await tester.pumpWidget(chart([1, 1]));
       await tester.pumpWidget(chart([3, 1]));
       expect(tester.takeException(), isNull);
@@ -82,8 +97,11 @@ void main() {
 
     test('3 garis bantu selalu cukup menampung nilai tertinggi', () {
       for (var max = 1; max < 3000000; max += 7919) {
-        expect(SpendingBarChart.niceStep(max) * 3, greaterThanOrEqualTo(max),
-            reason: 'max=$max');
+        expect(
+          SpendingBarChart.niceStep(max) * 3,
+          greaterThanOrEqualTo(max),
+          reason: 'max=$max',
+        );
       }
     });
 
@@ -104,10 +122,14 @@ void main() {
         List<bool>.generate(31, (i) => (i + 1) % 7 == 0 || (i + 1) % 7 == 6);
 
     testWidgets('label sumbu Y mengikuti langkah bulat', (tester) async {
-      await tester.pumpWidget(host(SizedBox(
-        width: 360,
-        child: SpendingBarChart(values: values(), isWeekend: weekends()),
-      )));
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 360,
+            child: SpendingBarChart(values: values(), isWeekend: weekends()),
+          ),
+        ),
+      );
 
       for (final label in ['0', '50K', '100K', '150K']) {
         expect(find.text(label), findsOneWidget, reason: label);
@@ -115,10 +137,14 @@ void main() {
     });
 
     testWidgets('label sumbu X pada tanggal 1, 8, 15, 22, 29', (tester) async {
-      await tester.pumpWidget(host(SizedBox(
-        width: 360,
-        child: SpendingBarChart(values: values(), isWeekend: weekends()),
-      )));
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 360,
+            child: SpendingBarChart(values: values(), isWeekend: weekends()),
+          ),
+        ),
+      );
 
       for (final day in ['1', '8', '15', '22', '29']) {
         expect(find.text(day), findsOneWidget, reason: day);
@@ -128,16 +154,22 @@ void main() {
 
     testWidgets('batang akhir pekan memakai warna berbeda', (tester) async {
       final w = weekends();
-      await tester.pumpWidget(host(SizedBox(
-        width: 360,
-        child: SpendingBarChart(values: values(), isWeekend: w),
-      )));
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 360,
+            child: SpendingBarChart(values: values(), isWeekend: w),
+          ),
+        ),
+      );
 
       int countColor(Color c) => find
-          .byWidgetPredicate((x) =>
-              x is Container &&
-              x.decoration is BoxDecoration &&
-              (x.decoration as BoxDecoration).color == c)
+          .byWidgetPredicate(
+            (x) =>
+                x is Container &&
+                x.decoration is BoxDecoration &&
+                (x.decoration as BoxDecoration).color == c,
+          )
           .evaluate()
           .length;
 
@@ -147,10 +179,14 @@ void main() {
     });
 
     testWidgets('data kosong tidak membuat error', (tester) async {
-      await tester.pumpWidget(host(const SizedBox(
-        width: 360,
-        child: SpendingBarChart(values: [], isWeekend: []),
-      )));
+      await tester.pumpWidget(
+        host(
+          const SizedBox(
+            width: 360,
+            child: SpendingBarChart(values: [], isWeekend: []),
+          ),
+        ),
+      );
       expect(tester.takeException(), isNull);
       expect(find.text('150K'), findsOneWidget); // 3 x 50.000 bawaan
     });

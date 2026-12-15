@@ -36,17 +36,16 @@ class AppUser {
   });
 
   Map<String, dynamic> toMap() => {
-        'profil': profil,
-        'name': name,
-        'email': email,
-        'monthly': monthly,
-        'want_limit': wantLimit,
-        'initial_balance': initialBalance,
-        'onboarding_done': onboardingDone,
-        'create_at': Timestamp.fromDate(createdAt),
-        'updated_at':
-            updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
-      };
+    'profil': profil,
+    'name': name,
+    'email': email,
+    'monthly': monthly,
+    'want_limit': wantLimit,
+    'initial_balance': initialBalance,
+    'onboarding_done': onboardingDone,
+    'create_at': Timestamp.fromDate(createdAt),
+    'updated_at': updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
+  };
 
   factory AppUser.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
       AppUser.fromMap(doc.id, doc.data() ?? {});

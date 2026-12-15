@@ -27,15 +27,15 @@ class CategoryModel {
   });
 
   Map<String, dynamic> toMap() => {
-        'user_id': userId,
-        'name': name,
-        'type': type.name,
-        'default_nature': defaultNature?.name,
-        'monthly': monthly,
-        'create_at': Timestamp.fromDate(createdAt),
-        'update_at': updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
-        'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
-      };
+    'user_id': userId,
+    'name': name,
+    'type': type.name,
+    'default_nature': defaultNature?.name,
+    'monthly': monthly,
+    'create_at': Timestamp.fromDate(createdAt),
+    'update_at': updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
+    'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
+  };
 
   factory CategoryModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
       CategoryModel.fromMap(doc.id, doc.data() ?? {});

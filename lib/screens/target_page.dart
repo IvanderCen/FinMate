@@ -398,7 +398,10 @@ class _TargetPageState extends State<TargetPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Target', style: targetPoppins(size: 26, weight: FontWeight.w700)),
+            Text(
+              'Target',
+              style: targetPoppins(size: 26, weight: FontWeight.w700),
+            ),
             Text(
               'Wujudkan impianmu satu per satu!',
               style: targetPoppins(size: 12, color: Colors.grey),
@@ -645,7 +648,10 @@ class _TargetPageState extends State<TargetPage> {
                         const SizedBox(width: 4),
                         Text(
                           'Tambah Tabungan',
-                          style: targetPoppins(size: 10, weight: FontWeight.w600),
+                          style: targetPoppins(
+                            size: 10,
+                            weight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),

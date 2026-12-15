@@ -76,7 +76,8 @@ class _NotificationPageState extends State<NotificationPage> {
     'Des',
   ];
 
-  String get _readKey => 'finmate_notif_last_read_${(widget.auth ?? AuthService()).uid}';
+  String get _readKey =>
+      'finmate_notif_last_read_${(widget.auth ?? AuthService()).uid}';
 
   @override
   void initState() {

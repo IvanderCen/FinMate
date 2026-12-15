@@ -20,15 +20,18 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(
-      home: PengaturanPage(authService: env.auth, userService: env.users),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PengaturanPage(authService: env.auth, userService: env.users),
+      ),
+    );
     await tester.pump();
     await tester.pump();
   }
 
-  testWidgets('menampilkan semua bagian dan saldo awal saat ini',
-      (tester) async {
+  testWidgets('menampilkan semua bagian dan saldo awal saat ini', (
+    tester,
+  ) async {
     await open(tester, TestEnv(initialBalance: 500000));
 
     expect(find.text('Pengaturan'), findsOneWidget);
@@ -54,8 +57,9 @@ void main() {
     expect(find.byType(UbahPasswordPage), findsOneWidget);
   });
 
-  testWidgets('ubah saldo awal: nominal kosong -> pop-up gagal',
-      (tester) async {
+  testWidgets('ubah saldo awal: nominal kosong -> pop-up gagal', (
+    tester,
+  ) async {
     final env = TestEnv(initialBalance: 0);
     await open(tester, env);
 
@@ -69,8 +73,9 @@ void main() {
     expect(env.userRepo.merges, isEmpty);
   });
 
-  testWidgets('ubah saldo awal: berhasil menyimpan dan menampilkan pop-up',
-      (tester) async {
+  testWidgets('ubah saldo awal: berhasil menyimpan dan menampilkan pop-up', (
+    tester,
+  ) async {
     final env = TestEnv(initialBalance: 100000);
     await open(tester, env);
 
@@ -88,8 +93,9 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('ubah saldo awal: bisa disetel ke Rp 0 lewat keypad',
-      (tester) async {
+  testWidgets('ubah saldo awal: bisa disetel ke Rp 0 lewat keypad', (
+    tester,
+  ) async {
     final env = TestEnv(initialBalance: 100000);
     await open(tester, env);
 
@@ -114,8 +120,9 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('ubah saldo awal ditolak bila saldo jadi negatif',
-      (tester) async {
+  testWidgets('ubah saldo awal ditolak bila saldo jadi negatif', (
+    tester,
+  ) async {
     final env = TestEnv(
       initialBalance: 500000,
       transactions: [tx(amount: 300000)],
@@ -134,8 +141,9 @@ void main() {
     expect(env.userRepo.merges, isEmpty);
   });
 
-  testWidgets('Hapus Data Aplikasi: batal tidak menghapus apa pun',
-      (tester) async {
+  testWidgets('Hapus Data Aplikasi: batal tidak menghapus apa pun', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({'kunci': 'nilai'});
     await open(tester, TestEnv());
 
@@ -150,8 +158,9 @@ void main() {
     expect(prefs.getString('kunci'), 'nilai');
   });
 
-  testWidgets('Hapus Data Aplikasi: konfirmasi mengosongkan preferensi lokal',
-      (tester) async {
+  testWidgets('Hapus Data Aplikasi: konfirmasi mengosongkan preferensi lokal', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({'kunci': 'nilai'});
     await open(tester, TestEnv());
 

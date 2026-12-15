@@ -4,8 +4,8 @@ import 'auth_service.dart';
 
 class BudgetService {
   BudgetService({BudgetRepository? repo, AuthService? auth})
-      : _repo = repo ?? BudgetRepository(),
-        _auth = auth ?? AuthService();
+    : _repo = repo ?? BudgetRepository(),
+      _auth = auth ?? AuthService();
 
   final BudgetRepository _repo;
   final AuthService _auth;
@@ -42,15 +42,17 @@ class BudgetService {
       }
       if (old != null && old.amountLimit == amount) return; // tidak berubah
 
-      upserts.add(BudgetModel(
-        id: BudgetModel.idFor(categoryId, period),
-        userId: uid,
-        categoryId: categoryId,
-        amountLimit: amount,
-        periodMonth: period,
-        createdAt: old?.createdAt ?? now,
-        updatedAt: now,
-      ));
+      upserts.add(
+        BudgetModel(
+          id: BudgetModel.idFor(categoryId, period),
+          userId: uid,
+          categoryId: categoryId,
+          amountLimit: amount,
+          periodMonth: period,
+          createdAt: old?.createdAt ?? now,
+          updatedAt: now,
+        ),
+      );
     });
 
     if (upserts.isEmpty && deleteIds.isEmpty) return;

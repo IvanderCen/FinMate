@@ -59,8 +59,9 @@ void main() {
     expect(find.text('Akun FinMate'), findsOneWidget);
   });
 
-  testWidgets('nama & email dari dokumen profil menimpa nilai awal',
-      (tester) async {
+  testWidgets('nama & email dari dokumen profil menimpa nilai awal', (
+    tester,
+  ) async {
     await open(
       tester,
       name: 'Nama Lama',
@@ -72,8 +73,9 @@ void main() {
     expect(find.text('Nama Lama'), findsNothing);
   });
 
-  testWidgets('menampilkan "Memuat..." selama belum ada data pertama',
-      (tester) async {
+  testWidgets('menampilkan "Memuat..." selama belum ada data pertama', (
+    tester,
+  ) async {
     await open(tester, stream: const Stream<Map<String, dynamic>?>.empty());
     expect(find.text('Memuat...'), findsOneWidget);
   });
@@ -84,8 +86,9 @@ void main() {
     expect(find.text('Budi'), findsOneWidget);
   });
 
-  testWidgets('galat pada aliran profil tidak membuat halaman crash',
-      (tester) async {
+  testWidgets('galat pada aliran profil tidak membuat halaman crash', (
+    tester,
+  ) async {
     await open(
       tester,
       stream: Stream<Map<String, dynamic>?>.error(Exception('putus')),
@@ -94,8 +97,9 @@ void main() {
     expect(find.text('Pengguna FinMate'), findsOneWidget);
   });
 
-  testWidgets('Bantuan dan Tentang Aplikasi membuka halamannya',
-      (tester) async {
+  testWidgets('Bantuan dan Tentang Aplikasi membuka halamannya', (
+    tester,
+  ) async {
     await open(tester);
 
     await tester.tap(find.text('Bantuan'));
@@ -109,8 +113,9 @@ void main() {
     expect(find.byType(TentangAplikasiPage), findsOneWidget);
   });
 
-  testWidgets('Edit Profil membuka lembar edit berisi nama saat ini',
-      (tester) async {
+  testWidgets('Edit Profil membuka lembar edit berisi nama saat ini', (
+    tester,
+  ) async {
     await open(tester, stream: Stream.value({'name': 'Januar'}));
     await tester.tap(find.text('Edit Profil'));
     await tester.pumpAndSettle();

@@ -45,8 +45,9 @@ void main() {
       expect(find.text('Login'), findsOneWidget);
     });
 
-    testWidgets('kolom kosong -> pop-up gagal, tidak memanggil Firebase',
-        (tester) async {
+    testWidgets('kolom kosong -> pop-up gagal, tidak memanggil Firebase', (
+      tester,
+    ) async {
       tallScreen(tester);
       await tester.pumpWidget(MaterialApp(home: LoginPage(auth: auth)));
 
@@ -115,8 +116,9 @@ void main() {
       expect(userRepo.created, isNull);
     });
 
-    testWidgets('data valid -> akun dibuat dan pop-up berhasil',
-        (tester) async {
+    testWidgets('data valid -> akun dibuat dan pop-up berhasil', (
+      tester,
+    ) async {
       tallScreen(tester);
       await tester.pumpWidget(MaterialApp(home: RegisterPage(auth: auth)));
 
@@ -159,8 +161,9 @@ void main() {
       expect(find.text('Email harus diisi'), findsOneWidget);
     });
 
-    testWidgets('berhasil -> pop-up, layar "Cek email", dan hitung mundur',
-        (tester) async {
+    testWidgets('berhasil -> pop-up, layar "Cek email", dan hitung mundur', (
+      tester,
+    ) async {
       tallScreen(tester);
       await tester.pumpWidget(MaterialApp(home: LupaPasswordPage(auth: auth)));
 

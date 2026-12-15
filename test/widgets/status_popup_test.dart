@@ -23,11 +23,12 @@ Widget launcher(Future<void> Function(BuildContext) open) {
 void main() {
   setUpAll(disableFontDownloads);
 
-  testWidgets('showSuccess: judul bawaan, pesan, dan menutup otomatis',
-      (tester) async {
-    await tester.pumpWidget(launcher(
-      (c) => StatusPopup.showSuccess(c, message: 'Data tersimpan'),
-    ));
+  testWidgets('showSuccess: judul bawaan, pesan, dan menutup otomatis', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      launcher((c) => StatusPopup.showSuccess(c, message: 'Data tersimpan')),
+    );
 
     await tester.tap(find.text('buka'));
     await tester.pump(const Duration(milliseconds: 400));
@@ -42,11 +43,14 @@ void main() {
     expect(find.text('Berhasil!'), findsNothing);
   });
 
-  testWidgets('showSuccess dengan autoClose false tetap terbuka',
-      (tester) async {
-    await tester.pumpWidget(launcher(
-      (c) => StatusPopup.showSuccess(c, message: 'x', autoClose: false),
-    ));
+  testWidgets('showSuccess dengan autoClose false tetap terbuka', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      launcher(
+        (c) => StatusPopup.showSuccess(c, message: 'x', autoClose: false),
+      ),
+    );
 
     await tester.tap(find.text('buka'));
     await tester.pump(const Duration(milliseconds: 400));
@@ -56,9 +60,11 @@ void main() {
   });
 
   testWidgets('tombol Oke menutup pop-up', (tester) async {
-    await tester.pumpWidget(launcher(
-      (c) => StatusPopup.showSuccess(c, message: 'x', autoClose: false),
-    ));
+    await tester.pumpWidget(
+      launcher(
+        (c) => StatusPopup.showSuccess(c, message: 'x', autoClose: false),
+      ),
+    );
 
     await tester.tap(find.text('buka'));
     await tester.pumpAndSettle();
@@ -68,11 +74,12 @@ void main() {
     expect(find.text('Berhasil!'), findsNothing);
   });
 
-  testWidgets('showError: judul bawaan dan tidak menutup otomatis',
-      (tester) async {
-    await tester.pumpWidget(launcher(
-      (c) => StatusPopup.showError(c, message: 'Saldo tidak cukup.'),
-    ));
+  testWidgets('showError: judul bawaan dan tidak menutup otomatis', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      launcher((c) => StatusPopup.showError(c, message: 'Saldo tidak cukup.')),
+    );
 
     await tester.tap(find.text('buka'));
     await tester.pump(const Duration(milliseconds: 400));
@@ -83,19 +90,20 @@ void main() {
   });
 
   testWidgets('judul kustom ditampilkan', (tester) async {
-    await tester.pumpWidget(launcher(
-      (c) => StatusPopup.showError(c, title: 'Oops', message: 'm'),
-    ));
+    await tester.pumpWidget(
+      launcher((c) => StatusPopup.showError(c, title: 'Oops', message: 'm')),
+    );
     await tester.tap(find.text('buka'));
     await tester.pumpAndSettle();
     expect(find.text('Oops'), findsOneWidget);
   });
 
-  testWidgets('menyentuh area gelap di luar kartu menutup pop-up',
-      (tester) async {
-    await tester.pumpWidget(launcher(
-      (c) => StatusPopup.showError(c, message: 'm'),
-    ));
+  testWidgets('menyentuh area gelap di luar kartu menutup pop-up', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      launcher((c) => StatusPopup.showError(c, message: 'm')),
+    );
     await tester.tap(find.text('buka'));
     await tester.pumpAndSettle();
 

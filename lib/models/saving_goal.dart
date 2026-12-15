@@ -34,8 +34,7 @@ class SavingGoal {
 
   /// ERD tidak punya kolom tanggal selesai, jadi dipakai waktu pembaruan
   /// terakhir saat target sudah tercapai.
-  DateTime? get completedAt =>
-      isCompleted ? (updatedAt ?? createdAt) : null;
+  DateTime? get completedAt => isCompleted ? (updatedAt ?? createdAt) : null;
 
   /// ERD tidak menyimpan ikon, jadi dipilih dari kata kunci pada judul.
   IconData get icon {
@@ -61,15 +60,15 @@ class SavingGoal {
   }
 
   Map<String, dynamic> toMap() => {
-        'user_id': userId,
-        'title': title,
-        'target_amount': targetAmount,
-        'current_amount': currentAmount,
-        'deadline': deadline == null ? null : Timestamp.fromDate(deadline!),
-        'create_at': Timestamp.fromDate(createdAt),
-        'update_at': updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
-        'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
-      };
+    'user_id': userId,
+    'title': title,
+    'target_amount': targetAmount,
+    'current_amount': currentAmount,
+    'deadline': deadline == null ? null : Timestamp.fromDate(deadline!),
+    'create_at': Timestamp.fromDate(createdAt),
+    'update_at': updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
+    'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
+  };
 
   factory SavingGoal.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
       SavingGoal.fromMap(doc.id, doc.data() ?? {});

@@ -28,15 +28,16 @@ class NotificationModel {
   });
 
   Map<String, dynamic> toMap() => {
-        'user_id': userId,
-        'title': title,
-        'message': message,
-        'type': type,
-        'date': Timestamp.fromDate(date),
-      };
+    'user_id': userId,
+    'title': title,
+    'message': message,
+    'type': type,
+    'date': Timestamp.fromDate(date),
+  };
 
-  factory NotificationModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
-      NotificationModel.fromMap(doc.id, doc.data() ?? {});
+  factory NotificationModel.fromDoc(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) => NotificationModel.fromMap(doc.id, doc.data() ?? {});
 
   /// Dipisah dari [fromDoc] agar bisa diuji tanpa DocumentSnapshot.
   factory NotificationModel.fromMap(String id, Map<String, dynamic> d) {

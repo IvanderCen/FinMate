@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:finmate/models/app_user.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 void main() {
   group('AppUser', () {
     test('nilai bawaan konstruktor', () {

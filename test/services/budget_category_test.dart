@@ -8,13 +8,13 @@ import '../helpers/env.dart';
 import '../helpers/fakes.dart';
 
 BudgetModel existing(String categoryId, int limit) => BudgetModel(
-      id: BudgetModel.idFor(categoryId, '2026-10'),
-      userId: 'u1',
-      categoryId: categoryId,
-      amountLimit: limit,
-      periodMonth: '2026-10',
-      createdAt: DateTime(2026, 10, 1),
-    );
+  id: BudgetModel.idFor(categoryId, '2026-10'),
+  userId: 'u1',
+  categoryId: categoryId,
+  amountLimit: limit,
+  periodMonth: '2026-10',
+  createdAt: DateTime(2026, 10, 1),
+);
 
 void main() {
   final october = DateTime(2026, 10, 12);
@@ -95,10 +95,7 @@ void main() {
         ],
       );
       expect(repo.applyCount, 1);
-      expect(
-        repo.upserts!.map((b) => b.categoryId).toSet(),
-        {'baru', 'ubah'},
-      );
+      expect(repo.upserts!.map((b) => b.categoryId).toSet(), {'baru', 'ubah'});
       expect(repo.deleteIds, ['hapus_2026-10']);
     });
   });
@@ -107,21 +104,28 @@ void main() {
     test('tidak membuat apa pun bila kategori sudah ada', () async {
       final env = TestEnv();
       final repo = FakeCategoryRepository(hasData: true);
-      await CategoryService(repo: repo, auth: env.auth)
-          .ensureDefaultCategories();
+      await CategoryService(
+        repo: repo,
+        auth: env.auth,
+      ).ensureDefaultCategories();
       expect(repo.createCount, 0);
     });
 
     test('membuat 11 kategori bawaan untuk pengguna baru', () async {
       final env = TestEnv();
       final repo = FakeCategoryRepository();
-      await CategoryService(repo: repo, auth: env.auth)
-          .ensureDefaultCategories();
+      await CategoryService(
+        repo: repo,
+        auth: env.auth,
+      ).ensureDefaultCategories();
 
       final list = repo.created!;
       expect(list, hasLength(11));
       expect(list.where((c) => c.type == TransactionType.income), hasLength(5));
-      expect(list.where((c) => c.type == TransactionType.expense), hasLength(6));
+      expect(
+        list.where((c) => c.type == TransactionType.expense),
+        hasLength(6),
+      );
       expect(list.every((c) => c.userId == 'u1'), isTrue);
       expect(list.every((c) => c.id.startsWith('u1_')), isTrue);
       expect(list.map((c) => c.id).toSet(), hasLength(11)); // unik
@@ -130,8 +134,10 @@ void main() {
     test('sifat bawaan: makanan = kebutuhan, belanja = keinginan', () async {
       final env = TestEnv();
       final repo = FakeCategoryRepository();
-      await CategoryService(repo: repo, auth: env.auth)
-          .ensureDefaultCategories();
+      await CategoryService(
+        repo: repo,
+        auth: env.auth,
+      ).ensureDefaultCategories();
 
       final byId = {for (final c in repo.created!) c.id: c};
       expect(byId['u1_ex_makanan']!.defaultNature, TransactionNature.need);

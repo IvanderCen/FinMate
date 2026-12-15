@@ -17,7 +17,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: TargetPage(service: env.savings))),
+      MaterialApp(
+        home: Scaffold(body: TargetPage(service: env.savings)),
+      ),
     );
     await tester.pump();
     await tester.pump();
@@ -51,7 +53,9 @@ void dialogTests() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
-      MaterialApp(home: Scaffold(body: TargetPage(service: env.savings))),
+      MaterialApp(
+        home: Scaffold(body: TargetPage(service: env.savings)),
+      ),
     );
     await tester.pump();
     await tester.pump();
@@ -92,8 +96,9 @@ void dialogTests() {
       await closePopup(tester);
     });
 
-    testWidgets('tambah target: tabungan terkumpul bisa diisi lewat keypad',
-        (tester) async {
+    testWidgets('tambah target: tabungan terkumpul bisa diisi lewat keypad', (
+      tester,
+    ) async {
       final env = TestEnv(initialBalance: 1000000);
       await open(tester, env);
 
@@ -131,8 +136,9 @@ void dialogTests() {
       expect(env.goalRepo.setGoal, isNull);
     });
 
-    testWidgets('tambah target: Batal menutup dialog tanpa menyimpan',
-        (tester) async {
+    testWidgets('tambah target: Batal menutup dialog tanpa menyimpan', (
+      tester,
+    ) async {
       final env = TestEnv();
       await open(tester, env);
 
@@ -163,8 +169,9 @@ void dialogTests() {
       await closePopup(tester);
     });
 
-    testWidgets('tambah tabungan: "Penuhi sisa target" mengisi nominal',
-        (tester) async {
+    testWidgets('tambah tabungan: "Penuhi sisa target" mengisi nominal', (
+      tester,
+    ) async {
       final env = TestEnv(
         initialBalance: 1000000,
         goals: [goal(target: 800000, current: 300000)],
@@ -185,8 +192,9 @@ void dialogTests() {
       );
     });
 
-    testWidgets('tambah tabungan: saldo tidak cukup -> pop-up gagal',
-        (tester) async {
+    testWidgets('tambah tabungan: saldo tidak cukup -> pop-up gagal', (
+      tester,
+    ) async {
       final env = TestEnv(
         initialBalance: 0,
         goals: [goal(target: 1000000, current: 0)],
@@ -203,8 +211,9 @@ void dialogTests() {
       expect(env.goalRepo.updatedId, isNull);
     });
 
-    testWidgets('detail target: tampil rincian lalu Hapus -> konfirmasi',
-        (tester) async {
+    testWidgets('detail target: tampil rincian lalu Hapus -> konfirmasi', (
+      tester,
+    ) async {
       final env = TestEnv(
         initialBalance: 1000000,
         goals: [goal(title: 'Laptop', target: 1000000, current: 400000)],
@@ -246,8 +255,9 @@ void dialogTests() {
       await closePopup(tester);
     });
 
-    testWidgets('detail target: Edit membuka form berisi data target',
-        (tester) async {
+    testWidgets('detail target: Edit membuka form berisi data target', (
+      tester,
+    ) async {
       final env = TestEnv(
         initialBalance: 1000000,
         goals: [goal(title: 'Laptop', target: 1000000, current: 0)],

@@ -141,13 +141,12 @@ void main() {
     });
 
     test('menurunkan pemasukan sampai saldo negatif ditolak', () async {
-      final income = tx(
-        id: 'in',
-        type: TransactionType.income,
-        amount: 100000,
-      );
+      final income = tx(id: 'in', type: TransactionType.income, amount: 100000);
       final env = TestEnv(
-        transactions: [income, tx(id: 'out', amount: 50000)],
+        transactions: [
+          income,
+          tx(id: 'out', amount: 50000),
+        ],
       );
       // saldo = 100.000 - 50.000 = 50.000; turun 90.000
       await expectLater(
@@ -173,13 +172,12 @@ void main() {
 
   group('deleteTransaction - penolakan', () {
     test('menghapus pemasukan yang membuat saldo negatif ditolak', () async {
-      final income = tx(
-        id: 'in',
-        type: TransactionType.income,
-        amount: 100000,
-      );
+      final income = tx(id: 'in', type: TransactionType.income, amount: 100000);
       final env = TestEnv(
-        transactions: [income, tx(id: 'out', amount: 50000)],
+        transactions: [
+          income,
+          tx(id: 'out', amount: 50000),
+        ],
       );
       await expectLater(
         env.transactionsService.deleteTransaction(income),
@@ -196,41 +194,45 @@ void main() {
   Future<void> settle() => Future<void>.delayed(Duration.zero);
 
   group('addTransaction - berhasil', () {
-    test('pengeluaran: sifat bawaan kategori dipakai, nama dan catatan dipangkas',
-        () async {
-      final env = TestEnv(initialBalance: 100000);
-      await env.transactionsService.addTransaction(
-        type: TransactionType.expense,
-        amount: 25000,
-        name: '  Makan siang ',
-        category: food, // bawaan: kebutuhan
-        time: DateTime(2026, 10, 2),
-        note: '  warteg ',
-      );
+    test(
+      'pengeluaran: sifat bawaan kategori dipakai, nama dan catatan dipangkas',
+      () async {
+        final env = TestEnv(initialBalance: 100000);
+        await env.transactionsService.addTransaction(
+          type: TransactionType.expense,
+          amount: 25000,
+          name: '  Makan siang ',
+          category: food, // bawaan: kebutuhan
+          time: DateTime(2026, 10, 2),
+          note: '  warteg ',
+        );
 
-      final t = env.txRepo.added.single;
-      expect(t.userId, 'u1');
-      expect(t.categoryId, 'c1');
-      expect(t.name, 'Makan siang');
-      expect(t.note, 'warteg');
-      expect(t.amount, 25000);
-      expect(t.nature, TransactionNature.need);
-      expect(t.createdAt, DateTime(2026, 10, 2));
-    });
+        final t = env.txRepo.added.single;
+        expect(t.userId, 'u1');
+        expect(t.categoryId, 'c1');
+        expect(t.name, 'Makan siang');
+        expect(t.note, 'warteg');
+        expect(t.amount, 25000);
+        expect(t.nature, TransactionNature.need);
+        expect(t.createdAt, DateTime(2026, 10, 2));
+      },
+    );
 
-    test('sifat yang dipilih pengguna mengalahkan sifat bawaan kategori',
-        () async {
-      final env = TestEnv(initialBalance: 100000);
-      await env.transactionsService.addTransaction(
-        type: TransactionType.expense,
-        amount: 5000,
-        name: 'Boba',
-        category: food,
-        time: DateTime(2026, 10, 2),
-        nature: TransactionNature.want,
-      );
-      expect(env.txRepo.added.single.nature, TransactionNature.want);
-    });
+    test(
+      'sifat yang dipilih pengguna mengalahkan sifat bawaan kategori',
+      () async {
+        final env = TestEnv(initialBalance: 100000);
+        await env.transactionsService.addTransaction(
+          type: TransactionType.expense,
+          amount: 5000,
+          name: 'Boba',
+          category: food,
+          time: DateTime(2026, 10, 2),
+          nature: TransactionNature.want,
+        );
+        expect(env.txRepo.added.single.nature, TransactionNature.want);
+      },
+    );
 
     test('catatan kosong disimpan sebagai null', () async {
       final env = TestEnv(initialBalance: 100000);
@@ -318,18 +320,27 @@ void main() {
       expect(env.reminder.syncCount, 1);
     });
 
-    test('menaikkan pengeluaran memicu cek budget, menurunkan tidak',
-        () async {
+    test('menaikkan pengeluaran memicu cek budget, menurunkan tidak', () async {
       final old = tx(id: 'tx9', amount: 10000);
       final env = TestEnv(initialBalance: 100000, transactions: [old]);
 
-      await env.transactionsService.updateTransaction(old,
-          amount: 5000, name: 'x', category: food, time: DateTime(2026, 10, 5));
+      await env.transactionsService.updateTransaction(
+        old,
+        amount: 5000,
+        name: 'x',
+        category: food,
+        time: DateTime(2026, 10, 5),
+      );
       await settle();
       expect(env.notifications.budgetCalls, isEmpty);
 
-      await env.transactionsService.updateTransaction(old,
-          amount: 20000, name: 'x', category: food, time: DateTime(2026, 10, 5));
+      await env.transactionsService.updateTransaction(
+        old,
+        amount: 20000,
+        name: 'x',
+        category: food,
+        time: DateTime(2026, 10, 5),
+      );
       await settle();
       expect(env.notifications.budgetCalls, hasLength(1));
     });
@@ -337,8 +348,13 @@ void main() {
     test('mengganti kategori memicu cek budget', () async {
       final old = tx(id: 'tx9', amount: 10000, categoryId: 'lama');
       final env = TestEnv(initialBalance: 100000, transactions: [old]);
-      await env.transactionsService.updateTransaction(old,
-          amount: 10000, name: 'x', category: food, time: DateTime(2026, 10, 5));
+      await env.transactionsService.updateTransaction(
+        old,
+        amount: 10000,
+        name: 'x',
+        category: food,
+        time: DateTime(2026, 10, 5),
+      );
       await settle();
       expect(env.notifications.budgetCalls.single['categoryId'], 'c1');
     });
@@ -350,8 +366,7 @@ void main() {
         income,
         amount: 5000,
         name: 'Gaji',
-        category: category(
-            id: 'g', type: TransactionType.income, nature: null),
+        category: category(id: 'g', type: TransactionType.income, nature: null),
         time: DateTime(2026, 10, 1),
       );
       expect(env.txRepo.updates['in']!['amount'], 5000);
@@ -360,8 +375,7 @@ void main() {
   });
 
   group('deleteTransaction - berhasil', () {
-    test('menghapus pengeluaran (soft delete) dan sinkron pengingat',
-        () async {
+    test('menghapus pengeluaran (soft delete) dan sinkron pengingat', () async {
       final expense = tx(id: 'ex', amount: 20000);
       final env = TestEnv(initialBalance: 50000, transactions: [expense]);
       await env.transactionsService.deleteTransaction(expense);

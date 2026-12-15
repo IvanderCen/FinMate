@@ -26,21 +26,23 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(MaterialApp(
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: ElevatedButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => UbahPasswordPage(auth: auth),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => UbahPasswordPage(auth: auth),
+                ),
               ),
+              child: const Text('asal'),
             ),
-            child: const Text('asal'),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('asal'));
     await tester.pumpAndSettle();
   }
@@ -65,8 +67,9 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(3));
   });
 
-  testWidgets('kolom kosong -> snackbar, tidak memanggil Firebase',
-      (tester) async {
+  testWidgets('kolom kosong -> snackbar, tidak memanggil Firebase', (
+    tester,
+  ) async {
     await open(tester);
     await tester.tap(find.text('Simpan'));
     await tester.pump();
@@ -84,8 +87,7 @@ void main() {
     expect(find.text('Konfirmasi password baru tidak sama'), findsOneWidget);
   });
 
-  testWidgets('password lama salah -> pesan, tetap di halaman',
-      (tester) async {
+  testWidgets('password lama salah -> pesan, tetap di halaman', (tester) async {
     authRepo.reauthError = FirebaseAuthException(code: 'wrong-password');
     await open(tester);
     await isi(tester);
@@ -97,8 +99,9 @@ void main() {
     expect(find.text('Ubah Password'), findsOneWidget);
   });
 
-  testWidgets('berhasil -> password diganti dan halaman ditutup',
-      (tester) async {
+  testWidgets('berhasil -> password diganti dan halaman ditutup', (
+    tester,
+  ) async {
     await open(tester);
     await isi(tester);
     await tester.tap(find.text('Simpan'));

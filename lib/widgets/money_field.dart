@@ -60,7 +60,8 @@ class MoneyField extends StatelessWidget {
         return Semantics(
           button: true,
           enabled: enabled,
-          label: '$label, '
+          label:
+              '$label, '
               '${nominal > 0 ? formatRupiah(nominal) : 'belum diisi'}, '
               'ketuk untuk mengubah',
           excludeSemantics: true,

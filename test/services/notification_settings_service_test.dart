@@ -39,10 +39,7 @@ void main() {
   });
 
   test('pengaturan terpisah untuk tiap akun', () async {
-    await service.save(
-      'u1',
-      const NotificationSettings(budgetEnabled: false),
-    );
+    await service.save('u1', const NotificationSettings(budgetEnabled: false));
     expect((await service.load('u1')).budgetEnabled, isFalse);
     expect((await service.load('u2')).budgetEnabled, isTrue);
   });

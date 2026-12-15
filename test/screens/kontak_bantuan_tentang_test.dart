@@ -32,21 +32,23 @@ void main() {
 
     Future<void> open(WidgetTester tester) async {
       tall(tester);
-      await tester.pumpWidget(MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: ElevatedButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => KontakPage(auth: auth, support: support),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => KontakPage(auth: auth, support: support),
+                  ),
                 ),
+                child: const Text('asal'),
               ),
-              child: const Text('asal'),
             ),
           ),
         ),
-      ));
+      );
       await tester.tap(find.text('asal'));
       await tester.pumpAndSettle();
     }
@@ -63,20 +65,24 @@ void main() {
     });
 
     testWidgets('deskripsi kosong -> pesan dari service', (tester) async {
-      support.error =
-          const AppException('Nama, email, dan deskripsi harus diisi');
+      support.error = const AppException(
+        'Nama, email, dan deskripsi harus diisi',
+      );
       await open(tester);
       await tester.tap(find.text('Kirim Pesan'));
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Nama, email, dan deskripsi harus diisi'),
-          findsOneWidget);
+      expect(
+        find.text('Nama, email, dan deskripsi harus diisi'),
+        findsOneWidget,
+      );
       expect(support.sent, isNull);
     });
 
-    testWidgets('berhasil -> data terkirim dan halaman ditutup',
-        (tester) async {
+    testWidgets('berhasil -> data terkirim dan halaman ditutup', (
+      tester,
+    ) async {
       await open(tester);
       await tester.enterText(find.byType(TextField).at(0), 'Budi');
       await tester.enterText(find.byType(TextField).at(2), 'Aplikasi macet');
@@ -94,8 +100,9 @@ void main() {
   });
 
   group('BantuanPage', () {
-    testWidgets('menampilkan kategori bantuan dan kartu Hubungi Kami',
-        (tester) async {
+    testWidgets('menampilkan kategori bantuan dan kartu Hubungi Kami', (
+      tester,
+    ) async {
       tall(tester);
       await tester.pumpWidget(const MaterialApp(home: BantuanPage()));
 
@@ -107,8 +114,9 @@ void main() {
       expect(find.text('Hubungi Kami'), findsOneWidget);
     });
 
-    testWidgets('kategori bisa dibuka lalu pertanyaan menampilkan jawaban',
-        (tester) async {
+    testWidgets('kategori bisa dibuka lalu pertanyaan menampilkan jawaban', (
+      tester,
+    ) async {
       tall(tester);
       await tester.pumpWidget(const MaterialApp(home: BantuanPage()));
 

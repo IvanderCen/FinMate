@@ -49,7 +49,11 @@ class _SplashScreenState extends State<SplashScreen> {
                 Text(
                   'Kelola Keuangan\nRaih Masa Depan',
                   textAlign: TextAlign.center,
-                  style: authStyle(size: 13, weight: FontWeight.w500, height: 1.4),
+                  style: authStyle(
+                    size: 13,
+                    weight: FontWeight.w500,
+                    height: 1.4,
+                  ),
                 ),
                 const SizedBox(height: 36),
                 const AppImage(
@@ -70,8 +74,9 @@ class _SplashScreenState extends State<SplashScreen> {
                         value: value,
                         minHeight: 6,
                         backgroundColor: const Color(0xFFDADADA),
-                        valueColor:
-                            const AlwaysStoppedAnimation<Color>(Colors.black),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          Colors.black,
+                        ),
                       ),
                     ),
                   ),

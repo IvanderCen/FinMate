@@ -594,7 +594,8 @@ class _HomePageState extends State<HomePage> {
     } else if (remainingDays! < 0) {
       footer = 'Batas waktu: ${formatDateId(deadline, padDay: false)}';
     } else {
-      footer = '$remainingDays hari lagi hingga ${formatDateId(deadline, padDay: false)}';
+      footer =
+          '$remainingDays hari lagi hingga ${formatDateId(deadline, padDay: false)}';
     }
 
     return InkWell(

@@ -89,7 +89,9 @@ class SpendingBarChart extends StatelessWidget {
                         for (var i = 0; i < values.length; i++)
                           Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 1),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 1,
+                              ),
                               child: Align(
                                 alignment: Alignment.bottomCenter,
                                 child: Container(

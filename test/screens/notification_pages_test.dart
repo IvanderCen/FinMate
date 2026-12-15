@@ -56,15 +56,23 @@ void main() {
       expect(find.text('Belum ada notifikasi'), findsOneWidget);
     });
 
-    testWidgets('dikelompokkan: Hari Ini, Kemarin, Sebelumnya',
-        (tester) async {
+    testWidgets('dikelompokkan: Hari Ini, Kemarin, Sebelumnya', (tester) async {
       final now = DateTime.now();
-      final env = TestEnv(notificationItems: [
-        notif('a', NotificationType.budget, now),
-        notif('b', NotificationType.goal, now.subtract(const Duration(days: 1))),
-        notif('c', NotificationType.reminder,
-            now.subtract(const Duration(days: 5))),
-      ]);
+      final env = TestEnv(
+        notificationItems: [
+          notif('a', NotificationType.budget, now),
+          notif(
+            'b',
+            NotificationType.goal,
+            now.subtract(const Duration(days: 1)),
+          ),
+          notif(
+            'c',
+            NotificationType.reminder,
+            now.subtract(const Duration(days: 5)),
+          ),
+        ],
+      );
       await open(tester, env);
 
       expect(find.text('Hari Ini'), findsOneWidget);
@@ -76,12 +84,14 @@ void main() {
 
     testWidgets('ikon sesuai jenis notifikasi', (tester) async {
       final now = DateTime.now();
-      final env = TestEnv(notificationItems: [
-        notif('a', NotificationType.budget, now),
-        notif('b', NotificationType.goal, now),
-        notif('c', NotificationType.reminder, now),
-        notif('d', 'lain', now),
-      ]);
+      final env = TestEnv(
+        notificationItems: [
+          notif('a', NotificationType.budget, now),
+          notif('b', NotificationType.goal, now),
+          notif('c', NotificationType.reminder, now),
+          notif('d', 'lain', now),
+        ],
+      );
       await open(tester, env);
 
       expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
@@ -91,28 +101,36 @@ void main() {
       expect(find.byIcon(Icons.notifications_none), findsOneWidget);
     });
 
-    testWidgets('notifikasi lama menampilkan tanggal, bukan jam',
-        (tester) async {
-      final env = TestEnv(notificationItems: [
-        notif('c', NotificationType.budget, DateTime(2026, 3, 7, 9, 5)),
-      ]);
+    testWidgets('notifikasi lama menampilkan tanggal, bukan jam', (
+      tester,
+    ) async {
+      final env = TestEnv(
+        notificationItems: [
+          notif('c', NotificationType.budget, DateTime(2026, 3, 7, 9, 5)),
+        ],
+      );
       await open(tester, env);
       expect(find.text('7 Mar 2026'), findsOneWidget);
     });
 
     testWidgets('notifikasi hari ini menampilkan jam', (tester) async {
-      final env = TestEnv(notificationItems: [
-        notif('a', NotificationType.budget, DateTime.now()),
-      ]);
+      final env = TestEnv(
+        notificationItems: [
+          notif('a', NotificationType.budget, DateTime.now()),
+        ],
+      );
       await open(tester, env);
       expect(find.textContaining(RegExp(r'^\d{2}:\d{2}$')), findsOneWidget);
     });
 
-    testWidgets('Baca semua: pop-up lalu tombol menjadi "Sudah dibaca"',
-        (tester) async {
-      final env = TestEnv(notificationItems: [
-        notif('a', NotificationType.budget, DateTime.now()),
-      ]);
+    testWidgets('Baca semua: pop-up lalu tombol menjadi "Sudah dibaca"', (
+      tester,
+    ) async {
+      final env = TestEnv(
+        notificationItems: [
+          notif('a', NotificationType.budget, DateTime.now()),
+        ],
+      );
       await open(tester, env);
 
       expect(find.text('Baca semua'), findsOneWidget);
@@ -129,22 +147,26 @@ void main() {
       expect(prefs.getInt('finmate_notif_last_read_u1'), isNotNull);
     });
 
-    testWidgets('status baca tersimpan dibaca saat halaman dibuka',
-        (tester) async {
+    testWidgets('status baca tersimpan dibaca saat halaman dibuka', (
+      tester,
+    ) async {
       final future = DateTime.now().add(const Duration(hours: 1));
       SharedPreferences.setMockInitialValues({
         'finmate_notif_last_read_u1': future.millisecondsSinceEpoch,
       });
-      final env = TestEnv(notificationItems: [
-        notif('a', NotificationType.budget, DateTime.now()),
-      ]);
+      final env = TestEnv(
+        notificationItems: [
+          notif('a', NotificationType.budget, DateTime.now()),
+        ],
+      );
       await open(tester, env);
 
       expect(find.text('Sudah dibaca'), findsOneWidget);
     });
 
-    testWidgets('ikon pengaturan membuka halaman Pengaturan Notifikasi',
-        (tester) async {
+    testWidgets('ikon pengaturan membuka halaman Pengaturan Notifikasi', (
+      tester,
+    ) async {
       await open(tester, TestEnv());
       await tester.tap(find.byTooltip('Pengaturan notifikasi'));
       await tester.pumpAndSettle();
@@ -170,8 +192,9 @@ void main() {
       return env;
     }
 
-    testWidgets('menampilkan tiga saklar dan jam pengingat bawaan',
-        (tester) async {
+    testWidgets('menampilkan tiga saklar dan jam pengingat bawaan', (
+      tester,
+    ) async {
       await open(tester);
       expect(find.byType(Switch), findsNWidgets(3));
       expect(find.text('Peringatan Anggaran'), findsOneWidget);
@@ -180,31 +203,36 @@ void main() {
       expect(find.text('20.00'), findsOneWidget);
     });
 
-    testWidgets('mematikan Peringatan Anggaran menyimpan dan sinkron pengingat',
-        (tester) async {
-      final env = await open(tester);
+    testWidgets(
+      'mematikan Peringatan Anggaran menyimpan dan sinkron pengingat',
+      (tester) async {
+        final env = await open(tester);
 
-      await tester.tap(find.byType(Switch).at(0));
-      await tester.pump();
-      await tester.pump();
+        await tester.tap(find.byType(Switch).at(0));
+        await tester.pump();
+        await tester.pump();
 
-      final saved = await NotificationSettingsService().load('u1');
-      expect(saved.budgetEnabled, isFalse);
-      expect(saved.goalEnabled, isTrue);
-      expect(env.reminder.syncCount, 1);
-    });
+        final saved = await NotificationSettingsService().load('u1');
+        expect(saved.budgetEnabled, isFalse);
+        expect(saved.goalEnabled, isTrue);
+        expect(env.reminder.syncCount, 1);
+      },
+    );
 
     testWidgets('mematikan Progres Target menyimpan', (tester) async {
       await open(tester);
       await tester.tap(find.byType(Switch).at(1));
       await tester.pump();
       await tester.pump();
-      expect((await NotificationSettingsService().load('u1')).goalEnabled,
-          isFalse);
+      expect(
+        (await NotificationSettingsService().load('u1')).goalEnabled,
+        isFalse,
+      );
     });
 
-    testWidgets('pengaturan tersimpan dimuat saat halaman dibuka',
-        (tester) async {
+    testWidgets('pengaturan tersimpan dimuat saat halaman dibuka', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues({
         'finmate_notif_budget_u1': false,
         'finmate_notif_hour_u1': 7,
@@ -213,14 +241,14 @@ void main() {
       await open(tester);
 
       expect(find.text('07.30'), findsOneWidget);
-      final switches =
-          tester.widgetList<Switch>(find.byType(Switch)).toList();
+      final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
       expect(switches[0].value, isFalse);
       expect(switches[1].value, isTrue);
     });
 
-    testWidgets('jam pengingat: pilih waktu lalu OK menyimpan & sinkron',
-        (tester) async {
+    testWidgets('jam pengingat: pilih waktu lalu OK menyimpan & sinkron', (
+      tester,
+    ) async {
       final env = await open(tester);
 
       await tester.tap(find.text('Jam pengingat'));
@@ -233,8 +261,9 @@ void main() {
       expect(saved.reminderHour, 20);
     });
 
-    testWidgets('pengingat dimatikan: kartu jam tidak bisa dibuka',
-        (tester) async {
+    testWidgets('pengingat dimatikan: kartu jam tidak bisa dibuka', (
+      tester,
+    ) async {
       final env = await open(tester);
 
       await tester.tap(find.byType(Switch).at(2));
@@ -249,25 +278,27 @@ void main() {
 
     testWidgets('tombol kembali menutup halaman', (tester) async {
       final env = TestEnv();
-      await tester.pumpWidget(MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: ElevatedButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => NotificationSettingsPage(
-                    service: NotificationSettingsService(),
-                    auth: env.auth,
-                    reminder: env.reminder,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => NotificationSettingsPage(
+                      service: NotificationSettingsService(),
+                      auth: env.auth,
+                      reminder: env.reminder,
+                    ),
                   ),
                 ),
+                child: const Text('buka'),
               ),
-              child: const Text('buka'),
             ),
           ),
         ),
-      ));
+      );
       await tester.tap(find.text('buka'));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.arrow_back));

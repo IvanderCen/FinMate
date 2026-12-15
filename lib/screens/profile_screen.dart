@@ -50,12 +50,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     final injected = widget.profileStream;
-    final currentUser = injected == null ? FirebaseAuth.instance.currentUser : null;
-    _name = (injected != null ? widget.initialName : currentUser?.displayName)
+    final currentUser = injected == null
+        ? FirebaseAuth.instance.currentUser
+        : null;
+    _name =
+        (injected != null ? widget.initialName : currentUser?.displayName)
             ?.trim() ??
         '';
-    _email = (injected != null ? widget.initialEmail : currentUser?.email)
-            ?.trim() ??
+    _email =
+        (injected != null ? widget.initialEmail : currentUser?.email)?.trim() ??
         '';
 
     if (injected != null) {
@@ -91,7 +94,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _onProfileError(Object e) {
-    
     if (!mounted) return;
     setState(() => _loading = false);
   }

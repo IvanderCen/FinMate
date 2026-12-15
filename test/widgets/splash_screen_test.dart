@@ -8,10 +8,12 @@ void main() {
   setUpAll(disableFontDownloads);
 
   Widget app() => const MaterialApp(
-        home: SplashScreen(next: Scaffold(body: Text('HALAMAN BERIKUTNYA'))),
-      );
+    home: SplashScreen(next: Scaffold(body: Text('HALAMAN BERIKUTNYA'))),
+  );
 
-  testWidgets('menampilkan nama aplikasi, slogan, dan progress', (tester) async {
+  testWidgets('menampilkan nama aplikasi, slogan, dan progress', (
+    tester,
+  ) async {
     await tester.pumpWidget(app());
 
     expect(find.text('FinMate'), findsOneWidget);
@@ -39,8 +41,9 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('setelah ~2,4 detik pindah ke halaman berikutnya',
-      (tester) async {
+  testWidgets('setelah ~2,4 detik pindah ke halaman berikutnya', (
+    tester,
+  ) async {
     await tester.pumpWidget(app());
 
     await tester.pump(const Duration(milliseconds: 2500));

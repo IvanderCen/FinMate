@@ -21,11 +21,8 @@ Future<int?> showMoneyKeypad(
     useSafeArea: true,
     showDragHandle: true,
     backgroundColor: Colors.white,
-    builder: (_) => MoneyKeypadSheet(
-      initial: initial,
-      title: title,
-      zeroLabel: zeroLabel,
-    ),
+    builder: (_) =>
+        MoneyKeypadSheet(initial: initial, title: title, zeroLabel: zeroLabel),
   );
 }
 

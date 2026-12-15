@@ -42,7 +42,8 @@ class LocalNotificationService {
     android: AndroidNotificationDetails(
       'finmate_pengingat',
       'Pengingat FinMate',
-      channelDescription: 'Peringatan anggaran dan pengingat mencatat transaksi',
+      channelDescription:
+          'Peringatan anggaran dan pengingat mencatat transaksi',
       importance: Importance.high,
       priority: Priority.high,
     ),
@@ -74,7 +75,8 @@ class LocalNotificationService {
     // Android 13 ke atas: pengguna harus mengizinkan notifikasi.
     await _plugin
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.requestNotificationsPermission();
 
     _ready = true;

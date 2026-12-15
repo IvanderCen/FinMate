@@ -1,7 +1,6 @@
 import 'package:finmate/models/saving_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 SavingLog log(int amount, {SavingLogKind kind = SavingLogKind.deposit}) {
   return SavingLog(
     id: 'l1',
@@ -37,8 +36,10 @@ void main() {
     });
 
     test('fromDoc memakai deposit bila kind tidak dikenal / kosong', () {
-      expect(SavingLog.fromMap('x', {'kind': 'aneh'}).kind,
-          SavingLogKind.deposit);
+      expect(
+        SavingLog.fromMap('x', {'kind': 'aneh'}).kind,
+        SavingLogKind.deposit,
+      );
       expect(SavingLog.fromMap('x', {}).kind, SavingLogKind.deposit);
     });
 

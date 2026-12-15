@@ -34,7 +34,11 @@ void main() {
 
     test('pemasukan diabaikan', () {
       final a = MonthAnalysis.from([
-        tx(type: TransactionType.income, amount: 999999, at: DateTime(2026, 10, 5)),
+        tx(
+          type: TransactionType.income,
+          amount: 999999,
+          at: DateTime(2026, 10, 5),
+        ),
       ], oct);
       expect(a.totalExpense, 0);
     });
@@ -85,9 +89,26 @@ void main() {
 
     test('kebutuhan vs keinginan', () {
       final a = MonthAnalysis.from([
-        tx(id: '1', amount: 30000, categoryId: 'm', nature: TransactionNature.need, at: DateTime(2026, 10, 3)),
-        tx(id: '2', amount: 10000, categoryId: 'b', nature: TransactionNature.want, at: DateTime(2026, 10, 4)),
-        tx(id: '3', amount: 5000, categoryId: 'x', at: DateTime(2026, 10, 5)), // tanpa sifat
+        tx(
+          id: '1',
+          amount: 30000,
+          categoryId: 'm',
+          nature: TransactionNature.need,
+          at: DateTime(2026, 10, 3),
+        ),
+        tx(
+          id: '2',
+          amount: 10000,
+          categoryId: 'b',
+          nature: TransactionNature.want,
+          at: DateTime(2026, 10, 4),
+        ),
+        tx(
+          id: '3',
+          amount: 5000,
+          categoryId: 'x',
+          at: DateTime(2026, 10, 5),
+        ), // tanpa sifat
       ], oct);
 
       expect(a.needTotal, 30000);

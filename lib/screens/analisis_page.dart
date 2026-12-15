@@ -195,10 +195,8 @@ class _AnalisisPageState extends State<AnalisisPage> {
       onChanged: (i) => setState(() => _tab = i),
       activeColor: _primary,
       borderColor: _primary,
-      textStyle: (aktif) => _p(
-        size: 12,
-        color: aktif ? Colors.white : _primary,
-      ),
+      textStyle: (aktif) =>
+          _p(size: 12, color: aktif ? Colors.white : _primary),
     );
   }
 

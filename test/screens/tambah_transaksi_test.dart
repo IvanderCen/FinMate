@@ -11,10 +11,10 @@ void main() {
   setUpAll(disableFontDownloads);
 
   TestEnv env0({TransactionModel? existing}) => TestEnv(
-        initialBalance: 100000,
-        categories: [category(id: 'c1', name: 'Makanan')],
-        transactions: existing == null ? null : [existing],
-      );
+    initialBalance: 100000,
+    categories: [category(id: 'c1', name: 'Makanan')],
+    transactions: existing == null ? null : [existing],
+  );
 
   Future<void> open(
     WidgetTester tester,
@@ -25,13 +25,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(
-      home: TambahTransaksi(
-        existing: existing,
-        categoryService: env.categoriesService,
-        transactionService: env.transactionsService,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TambahTransaksi(
+          existing: existing,
+          categoryService: env.categoriesService,
+          transactionService: env.transactionsService,
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump();
   }
@@ -51,8 +53,9 @@ void main() {
     expect(find.text('Kategori', findRichText: true), findsOneWidget);
   });
 
-  testWidgets('simpan tanpa nominal -> pop-up input tidak valid',
-      (tester) async {
+  testWidgets('simpan tanpa nominal -> pop-up input tidak valid', (
+    tester,
+  ) async {
     await open(tester, env0());
     await tester.tap(find.textContaining('Simpan'));
     await popup(tester);
@@ -83,8 +86,9 @@ void main() {
     expect(env.txRepo.updates, isEmpty);
   });
 
-  testWidgets('edit valid -> data diperbarui dan pop-up berhasil',
-      (tester) async {
+  testWidgets('edit valid -> data diperbarui dan pop-up berhasil', (
+    tester,
+  ) async {
     final old = tx(
       id: 't1',
       name: 'Warteg',
@@ -135,17 +139,22 @@ void main() {
   }
 
   TestEnv envKategori() => TestEnv(
-        initialBalance: 100000,
-        categories: [
-          category(id: 'k1', name: 'Gaji', type: TransactionType.income,
-              nature: null),
-          category(id: 'c1', name: 'Makanan'),
-        ],
-      );
+    initialBalance: 100000,
+    categories: [
+      category(
+        id: 'k1',
+        name: 'Gaji',
+        type: TransactionType.income,
+        nature: null,
+      ),
+      category(id: 'c1', name: 'Makanan'),
+    ],
+  );
 
   group('keypad nominal', () {
-    testWidgets('ketuk nominal membuka keypad dan hasilnya tampil berformat',
-        (tester) async {
+    testWidgets('ketuk nominal membuka keypad dan hasilnya tampil berformat', (
+      tester,
+    ) async {
       await open(tester, env0());
       expect(find.text('Rp0'), findsOneWidget);
       expect(find.text('Ketuk untuk mengubah'), findsOneWidget);
@@ -173,8 +182,9 @@ void main() {
       expect(find.text('Nominal Pengeluaran'), findsOneWidget);
     });
 
-    testWidgets('menutup keypad tanpa simpan tidak mengubah nominal',
-        (tester) async {
+    testWidgets('menutup keypad tanpa simpan tidak mengubah nominal', (
+      tester,
+    ) async {
       await open(tester, env0());
       await tester.tap(find.byKey(const Key('nominal')));
       await tester.pumpAndSettle();
@@ -184,8 +194,9 @@ void main() {
       expect(find.text('Rp0'), findsOneWidget);
     });
 
-    testWidgets('mode edit: nominal lama tampil dan terisi di keypad',
-        (tester) async {
+    testWidgets('mode edit: nominal lama tampil dan terisi di keypad', (
+      tester,
+    ) async {
       final old = tx(id: 't1', name: 'Warteg', amount: 10000);
       await open(tester, env0(existing: old), existing: old);
       expect(find.text('Rp10.000'), findsOneWidget);
@@ -212,7 +223,9 @@ void main() {
       expect(tersimpan.name, 'Gaji bulanan');
       expect(find.text('Pemasukan Tersimpan!'), findsOneWidget);
       expect(
-        find.text('Pemasukan "Gaji bulanan" sebesar Rp50.000 berhasil disimpan.'),
+        find.text(
+          'Pemasukan "Gaji bulanan" sebesar Rp50.000 berhasil disimpan.',
+        ),
         findsOneWidget,
       );
       await tutupPopupBerhasil(tester);

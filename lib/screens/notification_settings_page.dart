@@ -31,8 +31,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
   late final NotificationSettingsService _service =
       widget.service ?? NotificationSettingsService();
   late final AuthService _auth = widget.auth ?? AuthService();
-  late final ReminderService _reminder =
-      widget.reminder ?? ReminderService();
+  late final ReminderService _reminder = widget.reminder ?? ReminderService();
   NotificationSettings? _settings;
 
   @override
@@ -101,8 +100,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               icon: Icons.warning_amber_rounded,
                               color: Colors.orange,
                               title: 'Peringatan Anggaran',
-                              subtitle:
-                                  'Saat pengeluaran hampir atau sudah melebihi anggaran.',
+                              subtitle: 'Saat pengeluaran hampir atau sudah melebihi anggaran.',
                               value: s.budgetEnabled,
                               onChanged: (v) =>
                                   _update(s.copyWith(budgetEnabled: v)),
@@ -111,8 +109,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               icon: Icons.flag_outlined,
                               color: _blue,
                               title: 'Progres Target Tabungan',
-                              subtitle:
-                                  'Saat target tabunganmu mencapai 50% dan 100%.',
+                              subtitle: 'Saat target tabunganmu mencapai 50% dan 100%.',
                               value: s.goalEnabled,
                               onChanged: (v) =>
                                   _update(s.copyWith(goalEnabled: v)),
@@ -121,8 +118,7 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                               icon: Icons.edit_note,
                               color: Colors.teal,
                               title: 'Pengingat Mencatat',
-                              subtitle:
-                                  'Diingatkan bila hari ini belum ada transaksi yang dicatat.',
+                              subtitle: 'Diingatkan bila hari ini belum ada transaksi yang dicatat.',
                               value: s.reminderEnabled,
                               onChanged: (v) =>
                                   _update(s.copyWith(reminderEnabled: v)),
@@ -132,8 +128,10 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
                             const Text(
                               'Jenis yang dimatikan tidak akan muncul di HP '
                               'maupun di halaman notifikasi.',
-                              style:
-                                  TextStyle(color: Colors.grey, fontSize: 11),
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: 11,
+                              ),
                             ),
                           ],
                         ),

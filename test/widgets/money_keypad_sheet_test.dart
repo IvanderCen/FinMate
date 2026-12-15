@@ -28,26 +28,28 @@ void main() {
     String? zeroLabel,
   }) async {
     ukuranLayar(tester);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => Center(
-            child: ElevatedButton(
-              onPressed: () async {
-                hasil = await showMoneyKeypad(
-                  context,
-                  initial: initial,
-                  title: 'Nominal Uji',
-                  zeroLabel: zeroLabel,
-                );
-                selesai = true;
-              },
-              child: const Text('buka'),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  hasil = await showMoneyKeypad(
+                    context,
+                    initial: initial,
+                    title: 'Nominal Uji',
+                    zeroLabel: zeroLabel,
+                  );
+                  selesai = true;
+                },
+                child: const Text('buka'),
+              ),
             ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('buka'));
     await tester.pumpAndSettle();
   }
@@ -55,9 +57,11 @@ void main() {
   // Membuka lembar langsung (tanpa modal) untuk menguji batas digit.
   Future<void> bukaLangsung(WidgetTester tester, {int maxDigits = 12}) async {
     ukuranLayar(tester);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: MoneyKeypadSheet(maxDigits: maxDigits)),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: MoneyKeypadSheet(maxDigits: maxDigits)),
+      ),
+    );
   }
 
   Future<void> ketik(WidgetTester tester, List<String> kunci) async {
@@ -74,7 +78,8 @@ void main() {
     expect(find.text('Masukkan nominal'), findsOneWidget);
     expect(find.text('Ketik nominal dengan tombol di bawah'), findsOneWidget);
     final tombol = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Masukkan nominal'));
+      find.widgetWithText(ElevatedButton, 'Masukkan nominal'),
+    );
     expect(tombol.onPressed, isNull);
   });
 
@@ -85,8 +90,9 @@ void main() {
     expect(find.text('Simpan Nominal'), findsOneWidget);
   });
 
-  testWidgets('mengetik angka memformat titik dan terbilang langsung',
-      (tester) async {
+  testWidgets('mengetik angka memformat titik dan terbilang langsung', (
+    tester,
+  ) async {
     await buka(tester);
     await ketik(tester, ['5']);
     expect(find.text('Rp 5'), findsOneWidget);
@@ -106,8 +112,9 @@ void main() {
     expect(find.text('Rp 70'), findsOneWidget);
   });
 
-  testWidgets('hapus menghapus satu digit dan aman saat kosong',
-      (tester) async {
+  testWidgets('hapus menghapus satu digit dan aman saat kosong', (
+    tester,
+  ) async {
     await buka(tester);
     await ketik(tester, ['hapus']);
     expect(find.text('Rp 0'), findsOneWidget);
@@ -148,8 +155,7 @@ void main() {
     expect(find.text('Rp 110.000'), findsOneWidget);
   });
 
-  testWidgets('tambah cepat yang melebihi batas digit ditolak',
-      (tester) async {
+  testWidgets('tambah cepat yang melebihi batas digit ditolak', (tester) async {
     await bukaLangsung(tester, maxDigits: 5);
     await tester.tap(find.byKey(const ValueKey('tambah-100000')));
     await tester.pump();
@@ -173,7 +179,8 @@ void main() {
     expect(find.text('Rp 0'), findsOneWidget);
     expect(find.text('Tanpa budget'), findsOneWidget);
     final tombol = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Tanpa budget'));
+      find.widgetWithText(ElevatedButton, 'Tanpa budget'),
+    );
     expect(tombol.onPressed, isNotNull);
 
     await tester.tap(find.text('Tanpa budget'));
@@ -181,8 +188,7 @@ void main() {
     expect(hasil, 0);
   });
 
-  testWidgets('menutup lembar tanpa simpan mengembalikan null',
-      (tester) async {
+  testWidgets('menutup lembar tanpa simpan mengembalikan null', (tester) async {
     await buka(tester);
     await ketik(tester, ['9']);
     await tester.tapAt(const Offset(20, 20));
@@ -191,8 +197,9 @@ void main() {
     expect(hasil, isNull);
   });
 
-  testWidgets('tombol punya label pembaca layar dan area sentuh cukup besar',
-      (tester) async {
+  testWidgets('tombol punya label pembaca layar dan area sentuh cukup besar', (
+    tester,
+  ) async {
     final semantik = tester.ensureSemantics();
     await buka(tester);
     expect(find.bySemanticsLabel('Hapus'), findsOneWidget);

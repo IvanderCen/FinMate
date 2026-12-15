@@ -5,7 +5,7 @@ import '../models/notification_model.dart';
 /// Koleksi `notifikasi`. Setiap dokumen punya field `user_id`.
 class NotificationRepository {
   NotificationRepository({FirebaseFirestore? firestore})
-      : _col = (firestore ?? FirebaseFirestore.instance).collection('notifikasi');
+    : _col = (firestore ?? FirebaseFirestore.instance).collection('notifikasi');
 
   final CollectionReference<Map<String, dynamic>> _col;
 

@@ -38,20 +38,21 @@ class TransactionModel {
   bool get isIncome => type == TransactionType.income;
 
   Map<String, dynamic> toMap() => {
-        'user_id': userId,
-        'kategori_id': categoryId,
-        'name': name,
-        'type': type.name,
-        'nature': nature?.name,
-        'amount': amount,
-        'note': note,
-        'create_at': Timestamp.fromDate(createdAt),
-        'update_at': updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
-        'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
-      };
+    'user_id': userId,
+    'kategori_id': categoryId,
+    'name': name,
+    'type': type.name,
+    'nature': nature?.name,
+    'amount': amount,
+    'note': note,
+    'create_at': Timestamp.fromDate(createdAt),
+    'update_at': updatedAt == null ? null : Timestamp.fromDate(updatedAt!),
+    'delete_at': deletedAt == null ? null : Timestamp.fromDate(deletedAt!),
+  };
 
-  factory TransactionModel.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
-      TransactionModel.fromMap(doc.id, doc.data() ?? {});
+  factory TransactionModel.fromDoc(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) => TransactionModel.fromMap(doc.id, doc.data() ?? {});
 
   /// Dipisah dari [fromDoc] agar bisa diuji tanpa DocumentSnapshot.
   factory TransactionModel.fromMap(String id, Map<String, dynamic> d) {
