@@ -74,7 +74,7 @@ Banyak mahasiswa kesulitan melacak ke mana uang sakunya pergi sampai uang habis 
 1. Ambil kode dan masuk ke folder proyek.
 
    ```
-   git clone <url-repositori>
+   git clone https://github.com/IvanderCen/FinMate.git
    cd FinMate
    ```
 
