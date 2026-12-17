@@ -52,15 +52,44 @@ jobs:
       - name: Jalankan test
         run: flutter test
 
+      # Keystore rilis dipulihkan dari secrets (TIDAK ada di repositori).
+      - name: Siapkan penandatanganan rilis
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
+          {
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
+
       - name: Build APK rilis
         run: flutter build apk --release
 
-      - name: Ganti nama APK sesuai versi
-        run: cp build/app/outputs/flutter-apk/app-release.apk "FinMate-${{ github.ref_name }}.apk"
+      - name: Build AAB rilis
+        run: flutter build appbundle --release
+
+      - name: Verifikasi tanda tangan APK
+        run: |
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk | tee apksigner.txt
+          if grep -q "Android Debug" apksigner.txt; then echo "APK masih ditandatangani kunci debug"; exit 1; fi
+
+      - name: Ganti nama berkas sesuai versi
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk "FinMate-${{ github.ref_name }}.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "FinMate-${{ github.ref_name }}.aab"
 
       - name: Buat GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: FinMate-${{ github.ref_name }}.apk
+          files: |
+            FinMate-${{ github.ref_name }}.apk
+            FinMate-${{ github.ref_name }}.aab
           prerelease: ${{ contains(github.ref_name, 'rc') }}
           generate_release_notes: true
