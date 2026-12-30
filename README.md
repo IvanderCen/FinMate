@@ -219,12 +219,12 @@ Aplikasi Pengelolaan Keuangan Pribadi untuk Mahasiswa
 
 | Nama | NIM |
 | --- | --- |
+| Muhammad Januar Akbar | 2501020051 |
 | Ivander Cen | 2501020052 |
 | M. Farizqi Fahmi | 2501020083 |
+| Nur Indah Sari | 2401020080 |
 | Ria Ayunani | 2401020093 |
 | Ivone Purba | 2401020102 |
-| Nur Indah Sari | 2401020080 |
-| Muhammad Januar Akbar | 2501020051 |
 
 **Referensi**
 
